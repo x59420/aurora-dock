@@ -137,7 +137,7 @@ public final class TxfHighlight {
         return lastPair.clone();
     }
 
-    /** 格内原生标题 tv_tab_title；认不到退回格内最靠下带文字的 TextView。 */
+    /** 格内原生标题 tv_tab_title；认不到返回 null，不拿别的文字顶替。 */
     private static TextView titleOf(View cell) {
         if (cell == null) return null;
         try {

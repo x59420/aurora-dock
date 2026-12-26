@@ -1,5 +1,8 @@
 package com.hoverbar.app.apps.tieba;
 
+import android.view.View;
+import android.view.ViewGroup;
+
 import com.hoverbar.app.UnifiedDock;
 
 /**
@@ -15,9 +18,17 @@ public final class TiebaSpec implements UnifiedDock.Spec {
 
     @Override public String pkg() { return PKG; }
     @Override public String label() { return "百度贴吧"; }
-    @Override public String anchorClass() { return "com.baidu.tbadk.core.tabhost.FragmentTabWidget"; }
+    @Override public String anchorClass() { return "com.baidu.tbadk.core.tabHost.FragmentTabWidget"; }
     @Override public String anchorId() { return null; }
+    @Override public boolean pressTransparentBase() { return true; }
     @Override public boolean collapseOnHide() { return false; }
+    // 底色本家复查（2026-12-27 对比旧扫描恢复，只动百度贴吧）。
+    @Override public void onSelectedChanged(View bar, ViewGroup decor, int selected) {
+        TiebaBaseColor.onSelectedChanged(bar, decor, selected);
+    }
+    @Override public void onTeardown(View bar) {
+        TiebaBaseColor.onTeardown(bar);
+    }
     @Override public String category() { return "社交"; }
     @Override public String shortName() { return "TIEBA"; }
     @Override public String desc() { return "底部五格"; }

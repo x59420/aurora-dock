@@ -40,16 +40,16 @@ fi
 rm -rf src/com/aurora src/io/github/offlineglass tools/gen_magnet_icons.py
 # 0.2.111 干净重写（连接器推不了文件删除）：远端还留着旧控制器/扫描/采样文件，
 # 构建前按白名单清掉，APK 里只有新树；本地这些文件已删，全部空操作。
-rm -f src/com/hoverbar/app/BarProbe.java src/com/hoverbar/app/NativeBarDock.java
+rm -f src/com/hoverbar/app/BarProbe.java src/com/hoverbar/app/NativeBarDock.java src/com/hoverbar/app/Lifecycles.java
 find src/com/hoverbar/app/apps -type f \( -name '*.java' -o -name '*.kt' \) \
   ! -name '*Spec.java' ! -name '*Entry.java' ! -name 'HostRegistry.java' \
-  ! -name 'DouyinSideRail.java' ! -name 'MuseAssets.java' ! -name 'MuseBarHook.java' \
+! -name 'MuseAssets.java' ! -name 'MuseBarHook.java' \
   ! -name 'MuseDockController.java' ! -name 'TelecomEntryImpl.java' \
   ! -name 'SimuBaseColor.java' ! -name 'TxfBaseColor.java' ! -name 'TxfHighlight.java' \
-  ! -name 'MomoBaseColor.java'  ! -name 'YoutubeAvatar.java' ! -name 'YoutubeShortsLift.java' \
+  ! -name 'MomoBaseColor.java' ! -name 'AlipayBaseColor.java' ! -name 'AliyunBaseColor.java' ! -name 'DewuBaseColor.java' ! -name 'DouyinBaseColor.java' ! -name 'FanqieBaseColor.java' ! -name 'QqBaseColor.java' ! -name 'KuaishouBaseColor.java' ! -name 'PddBaseColor.java' ! -name 'TaobaoBaseColor.java' ! -name 'TiebaBaseColor.java' ! -name 'UnicomBaseColor.java' ! -name 'WechatBaseColor.java' ! -name 'XhsBaseColor.java' ! -name 'XianyuBaseColor.java' ! -name 'YoutubeBaseColor.java'  ! -name 'YoutubeAvatar.java' \
   ! -name 'YoutubeScrollCollapse.java' \
-  ! -name 'InstagramReels.java' ! -name 'InstagramPlusProbe.java' ! -name 'InstagramPlus.java' \
-  ! -name 'InstagramHidden.java' ! -name 'InstagramLog.java' -delete
+  ! -name 'InstagramReels.java' ! -name 'InstagramLog.java' -delete
+rm -rf docs/anchors docs/selfcheck.md
 if [ ! -f keystore/hoverbar.jks ] && [ -f keystore/aurora.jks ]; then
   cp keystore/aurora.jks keystore/hoverbar.jks
 fi

@@ -1,5 +1,8 @@
 package com.hoverbar.app.apps.xianyu;
 
+import android.view.View;
+import android.view.ViewGroup;
+
 import com.hoverbar.app.UnifiedDock;
 
 /**
@@ -17,10 +20,18 @@ public final class XianyuSpec implements UnifiedDock.Spec {
     @Override public String label() { return "闲鱼"; }
     @Override public String anchorClass() { return "android.widget.LinearLayout"; }
     @Override public String anchorId() { return "indicator_itmes"; }
+    @Override public boolean pressTransparentBase() { return true; }
     @Override public boolean collapseOnHide() { return false; }
+    // 底色本家复查：只压透明，不动高度、不动内容位置。
+    @Override public void onSelectedChanged(View bar, ViewGroup decor, int selected) {
+        XianyuBaseColor.onSelectedChanged(bar, decor, selected);
+    }
+    @Override public void onTeardown(View bar) {
+        XianyuBaseColor.onTeardown(bar);
+    }
     @Override public String category() { return "购物"; }
     @Override public String shortName() { return "XY"; }
-    @Override public String desc() { return "底部四格"; }
+    @Override public String desc() { return "底部五格"; }
     @Override public String sortKey() { return "XY"; }
     @Override public int accent() { return 0xFFFFE500; }
 }

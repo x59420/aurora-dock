@@ -118,33 +118,13 @@ public final class FallbackDock implements DockLayer {
     }
 
     @Override
-    public void setGeometry(Rect region, Rect tabs, Rect plus) {
-        glass.setGeometry(region, tabs);
-    }
-
-    /** 兜底渲染器不认识扇形：抖音在这一层起不来时，仍旧画原来那一排。 */
-    @Override
-    public void setFan(boolean enabled, Rect anchor, boolean open) {
+    public void setGeometry(Rect region, Rect tabs) {
+        glass.setGeometry(tabs);
     }
 
     @Override
-    public boolean supportsFan() {
-        return false;
-    }
-
-    @Override
-    public void setBackdrop(Bitmap bitmap) {
-        glass.setBackdrop(bitmap);
-    }
-
-    @Override
-    public void clearBackdrop() {
-        glass.setBackdrop(null);
-    }
-
-    @Override
-    public void setAppearance(boolean hideBackground, int themeMode) {
-        glass.setAppearance(hideBackground, themeMode);
+    public void setAppearance(int themeMode) {
+        glass.setAppearance(themeMode);
     }
 
     @Override
@@ -158,34 +138,13 @@ public final class FallbackDock implements DockLayer {
     }
 
     @Override
-    public void setTabAvatars(boolean[] avatars) {
-        glass.setTabAvatars(avatars);
+    public void setTabFills(Bitmap[] fills) {
+        glass.setTabFills(fills);
     }
 
     @Override
     public void setTabKeepLineColors(boolean[] keepLine) {
         glass.setTabKeepLineColors(keepLine);
-    }
-
-    @Override
-    public void setSelectedLabelColor(int color) {
-        glass.setSelectedLabelColor(color);
-    }
-
-    @Override
-    public void setUnselectedLabelColor(int color) {
-        glass.setUnselectedLabelColor(color);
-    }
-
-    @Override
-    public void setSelectedLabelGradient(int[] colors) {
-        glass.setSelectedLabelGradient(colors);
-    }
-
-    // 兜底渲染器没有独立的「＋」；角标照画（落点门在各家控制器，编码与主路径一致：
-    // 0 无、-1 纯红点、-2 文字、-3 图片、1~99 数字、100 = 99+）。
-    @Override
-    public void setPlus(int color, int inlineIndex) {
     }
 
     @Override
@@ -201,6 +160,21 @@ public final class FallbackDock implements DockLayer {
     @Override
     public void setBadgeImages(Bitmap[] images) {
         glass.setBadgeImages(images);
+    }
+
+    @Override
+    public void setSelectedLabelColor(int color) {
+        glass.setSelectedLabelColor(color);
+    }
+
+    @Override
+    public void setUnselectedLabelColor(int color) {
+        glass.setUnselectedLabelColor(color);
+    }
+
+    /** 兜底渲染器不收圆：收起时仍画整条，点按照常转发。 */
+    @Override
+    public void setFeedCollapsed(boolean collapsed) {
     }
 
     @Override
@@ -238,21 +212,17 @@ public final class FallbackDock implements DockLayer {
         private final Consumer<String> log;
         private final IntConsumer onTab;
 
-        private Bitmap raw;
-        private Bitmap blurred;
         private Rect tabs = new Rect();
         private String[] labels = new String[0];
         private int[] badges = new int[0];
         private String[] badgeTexts = new String[0];
         private Bitmap[] badgeImages = new Bitmap[0];
         private Bitmap[] icons = new Bitmap[0];
-        private boolean[] avatars = new boolean[0];
+        private Bitmap[] fills = new Bitmap[0];
         private boolean[] keepLines = new boolean[0];
         private int selectedLabelColor;
         private int unselectedLabelColor;
-        private int[] selectedLabelGradient;
         private int selected;
-        private boolean hideBackground;
         private boolean dark = true;
         private float downX = -1f;
         private float downY = -1f;
@@ -284,20 +254,12 @@ public final class FallbackDock implements DockLayer {
             stroke.setStyle(Paint.Style.STROKE);
         }
 
-        public void setGeometry(Rect region, Rect tabs) {
+        public void setGeometry(Rect tabs) {
             if (tabs != null) this.tabs.set(tabs);
             invalidate();
         }
 
-        public void setBackdrop(Bitmap bitmap) {
-            if (bitmap == raw) return;
-            raw = bitmap;
-            blurred = null;
-            invalidate();
-        }
-
-        public void setAppearance(boolean hideBackground, int themeMode) {
-            this.hideBackground = hideBackground;
+        public void setAppearance(int themeMode) {
             this.dark = themeMode != 1;
             invalidate();
         }
@@ -317,8 +279,8 @@ public final class FallbackDock implements DockLayer {
             invalidate();
         }
 
-        public void setTabAvatars(boolean[] avatars) {
-            this.avatars = avatars == null ? new boolean[0] : avatars.clone();
+        public void setTabFills(Bitmap[] fills) {
+            this.fills = fills == null ? new Bitmap[0] : fills;
             invalidate();
         }
 
@@ -334,11 +296,6 @@ public final class FallbackDock implements DockLayer {
 
         public void setUnselectedLabelColor(int color) {
             this.unselectedLabelColor = color;
-            invalidate();
-        }
-
-        public void setSelectedLabelGradient(int[] colors) {
-            this.selectedLabelGradient = colors == null ? null : colors.clone();
             invalidate();
         }
 
@@ -431,18 +388,9 @@ public final class FallbackDock implements DockLayer {
 
             canvas.save();
             canvas.clipPath(clip);
-            Bitmap bg = hideBackground ? null : blurredBitmap();
-            if (bg != null) {
-                canvas.drawBitmap(bg, null, box, image);
-                // 蒙一层，保证图标和文字在亮画面上也看得清
-                fill.setStyle(Paint.Style.FILL);
-                fill.setColor(dark ? 0x33000000 : 0x22FFFFFF);
-                canvas.drawRect(box, fill);
-            } else {
-                fill.setStyle(Paint.Style.FILL);
-                fill.setColor(dark ? 0xE6262626 : 0xE6F2F2F2);
-                canvas.drawRoundRect(box, radius, radius, fill);
-            }
+            fill.setStyle(Paint.Style.FILL);
+            fill.setColor(dark ? 0xE6262626 : 0xE6F2F2F2);
+            canvas.drawRoundRect(box, radius, radius, fill);
             // 上亮下暗，做出玻璃的体积感
             fill.setShader(new android.graphics.LinearGradient(
                     0f, box.top, 0f, box.bottom,
@@ -539,10 +487,12 @@ public final class FallbackDock implements DockLayer {
                 boolean on = i == (dragIndex >= 0f
                         ? Math.round(dragIndex) : selected);
                 Bitmap icon = i < icons.length ? icons[i] : null;
-                // 选中格/头像/保留原色格不动；未选中翻黑白灰（方式2）。
-                boolean exempt = on || (i < avatars.length && avatars[i])
-                        || (i < keepLines.length && keepLines[i]);
-                Bitmap shownIcon = exempt ? icon : flipAchromatic(icon, dark);
+                // 高亮格画原生实心图（没取到退回线性版）；保留原色格不动；
+                // 未选中翻黑白灰（方式2）。
+                boolean exempt = on || (i < keepLines.length && keepLines[i]);
+                Bitmap fillIcon = on && i < fills.length && fills[i] != null
+                        ? fills[i] : icon;
+                Bitmap shownIcon = exempt ? fillIcon : flipAchromatic(icon, dark);
                 float centerY = tabs.centerY() - (labelSize > 0 ? labelSize * 0.2f : 0f);
 
                 if (shownIcon != null && !shownIcon.isRecycled()) {
@@ -561,26 +511,11 @@ public final class FallbackDock implements DockLayer {
                     // 文字跟随图标主色（未选中取翻完后的）；取不到退回玻璃内容色。
                     int ink = on && selectedLabelColor != 0 ? selectedLabelColor
                             : !on && unselectedLabelColor != 0 ? unselectedLabelColor
-                            : i < avatars.length && avatars[i] ? 0
-                            : (exempt ? dominantInk(icon)
+                            : (exempt ? dominantInk(fillIcon)
                             : flipInk(dominantInk(icon), dark));
                     text.setColor(ink != 0 ? ink
                             : (dark ? 0xFFEDEDED : 0xFF161616));
-                    // 选中标签渐变（Instagram 官方图标渐变，左下→右上）。
-                    if (on && selectedLabelGradient != null
-                            && selectedLabelGradient.length > 1) {
-                        float tw = Math.max(1f, text.measureText(label));
-                        float th = labelSize;
-                        text.setShader(new android.graphics.LinearGradient(
-                                cx - tw / 2f, tabs.bottom - labelSize * 0.55f,
-                                cx + tw / 2f, tabs.bottom - labelSize * 0.55f - th,
-                                selectedLabelGradient, null,
-                                android.graphics.Shader.TileMode.CLAMP));
-                    } else {
-                        text.setShader(null);
-                    }
                     canvas.drawText(label, cx, tabs.bottom - labelSize * 0.55f, text);
-                    text.setShader(null);
                 }
 
                 int badge = i < badges.length ? badges[i] : 0;
@@ -632,23 +567,6 @@ public final class FallbackDock implements DockLayer {
                         text.setTextSize(labelSize);
                     }
                 }
-            }
-        }
-
-        /** 1/12 缩放再拉回来，够用的模糊，比 RenderScript 省事也不会在宿主里崩。 */
-        private Bitmap blurredBitmap() {
-            Bitmap src = raw;
-            if (src == null || src.isRecycled() || src.getWidth() <= 0 || src.getHeight() <= 0) {
-                return null;
-            }
-            if (blurred != null && !blurred.isRecycled()) return blurred;
-            try {
-                int w = Math.max(1, src.getWidth() / 12);
-                int h = Math.max(1, src.getHeight() / 12);
-                blurred = Bitmap.createScaledBitmap(src, w, h, true);
-                return blurred;
-            } catch (Throwable t) {
-                return null;
             }
         }
 

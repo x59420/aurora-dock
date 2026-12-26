@@ -1,5 +1,8 @@
 package com.hoverbar.app.apps.aliyun;
 
+import android.view.View;
+import android.view.ViewGroup;
+
 import com.hoverbar.app.UnifiedDock;
 
 /**
@@ -17,7 +20,15 @@ public final class AliyunSpec implements UnifiedDock.Spec {
     @Override public String label() { return "阿里云盘"; }
     @Override public String anchorClass() { return "com.google.android.material.tabs.TabLayout"; }
     @Override public String anchorId() { return "tabBar"; }
+    @Override public boolean pressTransparentBase() { return true; }
     @Override public boolean collapseOnHide() { return false; }
+    // 底色本家复查（2026-12-27 对比旧扫描恢复，只动阿里云盘）。
+    @Override public void onSelectedChanged(View bar, ViewGroup decor, int selected) {
+        AliyunBaseColor.onSelectedChanged(bar, decor, selected);
+    }
+    @Override public void onTeardown(View bar) {
+        AliyunBaseColor.onTeardown(bar);
+    }
     @Override public String category() { return "工具"; }
     @Override public String shortName() { return "ALI"; }
     @Override public String desc() { return "底部四格"; }

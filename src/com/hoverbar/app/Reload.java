@@ -50,11 +50,6 @@ public final class Reload {
             }
         }
         try {
-            Lifecycles.unregisterAll();
-        } catch (Throwable t) {
-            Glass.warn("Dock:热重载 摘生命周期回调失败 " + t);
-        }
-        try {
             LogBus.resetForReload();
         } catch (Throwable t) {
             Glass.warn("Dock:热重载 停日志泵失败 " + t);

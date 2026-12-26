@@ -1,5 +1,8 @@
 package com.hoverbar.app.apps.kuaishou;
 
+import android.view.View;
+import android.view.ViewGroup;
+
 import com.hoverbar.app.UnifiedDock;
 
 /**
@@ -17,8 +20,18 @@ public final class KuaishouSpec implements UnifiedDock.Spec {
     @Override public String label() { return "快手"; }
     @Override public String anchorClass() { return "com.google.android.material.tabs.BottomActionBarTabLayout"; }
     @Override public String anchorId() { return "tab_layout"; }
+    @Override public boolean pressTransparentBase() { return true; }
     @Override public boolean collapseOnHide() { return true; }
     @Override public int collapseTab() { return 1; }
+    // 底色本家复查：只压透明，不动高度、不动内容位置。
+    @Override public void onSelectedChanged(View bar, ViewGroup decor, int selected) {
+        KuaishouBaseColor.onSelectedChanged(bar, decor, selected);
+    }
+    @Override public void onTeardown(View bar) {
+        KuaishouBaseColor.onTeardown(bar);
+    }
+    // 原生栏 alpha 写回拦截：宿主把 alpha 写回时吞掉，保持藏栏。
+    @Override public boolean keepNativeBarAlphaZero() { return true; }
     @Override public String category() { return "视频"; }
     @Override public String shortName() { return "KS"; }
     @Override public String desc() { return "底部五格"; }

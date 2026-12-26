@@ -1,5 +1,8 @@
 package com.hoverbar.app.apps.douyin;
 
+import android.view.View;
+import android.view.ViewGroup;
+
 import com.hoverbar.app.UnifiedDock;
 
 /**
@@ -17,7 +20,17 @@ public final class DouyinSpec implements UnifiedDock.Spec {
     @Override public String label() { return "抖音"; }
     @Override public String anchorClass() { return "android.widget.LinearLayout"; }
     @Override public String anchorId() { return "root_view"; }
+    @Override public boolean pressTransparentBase() { return true; }
     @Override public boolean collapseOnHide() { return false; }
+    // 底色本家复查（2026-12-27 对比旧扫描恢复，只动抖音）。
+    @Override public void onSelectedChanged(View bar, ViewGroup decor, int selected) {
+        DouyinBaseColor.onSelectedChanged(bar, decor, selected);
+    }
+    @Override public void onTeardown(View bar) {
+        DouyinBaseColor.onTeardown(bar);
+    }
+    // 原生栏 alpha 写回拦截（旧版每帧复压的钩子版，只动抖音）。
+    @Override public boolean keepNativeBarAlphaZero() { return true; }
     @Override public String category() { return "视频"; }
     @Override public String shortName() { return "DY"; }
     @Override public String desc() { return "底部五格"; }

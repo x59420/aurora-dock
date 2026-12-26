@@ -4,12 +4,12 @@
 
 - 折射、实时模糊、高光、色散，玻璃后面是真实的页面和视频画面
 - 图标优先用各家官方原图，角标实时跟随原生
-- 只在主界面显示，进二级页同步收起；全屏视频收起成小圆按钮
+- 只做认栏、去底色、角标；显隐跟原生，收圆按视频区/非视频区总规则
 - 设置页四页：应用 / 主题 / 日志 / 关于；模块不联网
 
 ## 支持的应用（22 家）
 
-微信、QQ、YouTube、小红书、闲鱼、淘宝、拼多多、京东、中国电信、Instagram、支付宝、得物、百度贴吧、阿里云盘、腾讯先锋、番茄小说、抖音、快手、中国联通、陌陌、丝目、Muse（钩子探针，待接 Dock）。
+微信、QQ、YouTube、小红书、闲鱼、淘宝、拼多多、京东、中国电信、Instagram、支付宝、得物、百度贴吧、阿里云盘、腾讯先锋、番茄小说、抖音、快手、中国联通、陌陌、丝目、Muse。
 
 认不到原生底栏就保持原生，不会盖出一条假底栏。
 
@@ -24,8 +24,6 @@
 ## 鸣谢
 
 - [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)：玻璃组件与动画
-- [big-dictator/LiquidTab](https://github.com/big-dictator/LiquidTab)：抖音适配与页面规则参考
-- [aikavvak12una/ForbidAd4TieBa](https://github.com/aikavvak12una/ForbidAd4TieBa)：贴吧发布键位置思路
 - [YuKongA](https://github.com/yukonga)：compose-miuix-ui，设置页 UI
 - [LSPosed](https://github.com/LSPosed/LSPosed)：模块框架
 

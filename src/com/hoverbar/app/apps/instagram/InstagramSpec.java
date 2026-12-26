@@ -6,8 +6,11 @@ import android.view.ViewGroup;
 import com.hoverbar.app.UnifiedDock;
 
 /**
- * Instagram规格（干净重写）：只写锚点和几何。
- * 只留原生图标进统一悬浮Dock：藏原生栏去底色，图标/文字/角标/选中实时取原生格子，点击转发原生，显隐跟原生。本家不再有控制器/图标/角标代码。
+ * Instagram 规格：只写锚点和收圆总规则所需的本家判据。
+ * 只留原生图标进统一悬浮 Dock：藏原生栏，图标/角标/选中实时取原生
+ * 格子，点击转发原生，显隐跟原生。Instagram 不去底色（山口
+ * 2026-12-27 定）。Reels 是视频区：进界面不直接收圆、上滑收圆、
+ * 下滑展开，方向信号见 InstagramReels。
  */
 public final class InstagramSpec implements UnifiedDock.Spec {
 
@@ -26,38 +29,23 @@ public final class InstagramSpec implements UnifiedDock.Spec {
         return "com.instagram.common.ui.widget.touchinterceptorlayout.TouchInterceptorLinearLayout";
     }
     @Override public String anchorId() { return "tab_bar"; }
+    @Override public boolean noBaseColor() { return true; }
     /** 原生底栏只有图标没文字：不许拿无障碍描述顶标签。 */
     @Override public boolean noLabels() { return true; }
-    /**
-     * 评论/分享/更多弹层出现时 Dock 全藏，判据在 InstagramPlusProbe
-     * 的已认 sheet 容器 id，候选容器记「Instagram:加号识别」日志行。
-     * 左上角+ 创建菜单不再靠容器 id（0.2.143/0.2.152 猜 id 真机都
-     * 没藏住），改认加号按钮点击信号在 InstagramPlus：点 + 全藏，
-     * 菜单证据消失恢复。空容器在 UnifiedDock.hideSignalVisible 里
-     * 按无子 View 排除，常驻空容器不误藏；关掉弹层按正常显隐回来
-     * （首页回 Dock、Reels 回打开前的展开或圆）。
-     */
-    @Override public boolean isHideSignal(View v) {
-        return InstagramPlusProbe.isHideSignal(v);
-    }
     @Override public boolean collapseOnHide() { return true; }
     // Reels 进入先展开：人在 Reels 里上滑才收圆，下滑/点圆展开。
     // 选中 Reels 格本身不收圆；方向旁观在 InstagramReels。
     @Override public boolean swipeDirectionCollapseTab() { return true; }
+    // 视频区展开停留 30 秒自动收圆（收圆总规则）。
+    @Override public long scrollSurfaceAutoCollapseMs() { return 30000L; }
     // 宿主会把原生栏 alpha 写回 1：展开 Dock 盖着看不见，Reels
     // 收成圆后原生底栏图标跑出来。只 Instagram 开 alpha 写回拦截，
     // 原生栏本身保持隐藏，展开/收圆都不露原生。
     @Override public boolean keepNativeBarAlphaZero() { return true; }
-    // 拖动高亮低刷新（只丝目/腾讯先锋/YouTube/Instagram 四家，Muse 不走统一控制器）。
+    // 长按拖动高亮低刷新（拖动保留项）。
     @Override public boolean lowRefreshDrag() { return true; }
     @Override public void onSelectedChanged(View bar, ViewGroup decor, int selected) {
         InstagramLog.onBarSeen(bar, decor, selected);
-        InstagramReels.onSelectedChanged(bar, decor, selected);
-        InstagramPlus.onSelectedChanged(bar, decor, selected);
-    }
-    @Override public void onTeardown(View bar) {
-        InstagramReels.restoreAll();
-        InstagramPlus.restoreAll();
     }
     @Override public int collapseTab() { return 1; }
     @Override public String category() { return "社交"; }

@@ -1,5 +1,8 @@
 package com.hoverbar.app.apps.taobao;
 
+import android.view.View;
+import android.view.ViewGroup;
+
 import com.hoverbar.app.UnifiedDock;
 
 /**
@@ -17,8 +20,18 @@ public final class TaobaoSpec implements UnifiedDock.Spec {
     @Override public String label() { return "淘宝"; }
     @Override public String anchorClass() { return "com.taobao.tao.navigation.TBFragmentTabHost"; }
     @Override public String anchorId() { return "tabhost"; }
+    @Override public boolean pressTransparentBase() { return true; }
     @Override public boolean collapseOnHide() { return true; }
     @Override public int collapseTab() { return 1; }
+    // 底色本家复查：只压透明，不动高度、不动内容位置。
+    @Override public void onSelectedChanged(View bar, ViewGroup decor, int selected) {
+        TaobaoBaseColor.onSelectedChanged(bar, decor, selected);
+    }
+    @Override public void onTeardown(View bar) {
+        TaobaoBaseColor.onTeardown(bar);
+    }
+    // 淘宝栏内套 TabWidget#tabs 五格，取格下钻到它（旧探针实证，只动淘宝）。
+    @Override public String cellContainerId() { return "tabs"; }
     @Override public String category() { return "购物"; }
     @Override public String shortName() { return "TB"; }
     @Override public String desc() { return "底部五格"; }

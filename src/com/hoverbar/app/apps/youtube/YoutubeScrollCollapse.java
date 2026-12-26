@@ -12,28 +12,15 @@ import com.hoverbar.app.Hooks;
 import com.hoverbar.app.UnifiedDock;
 
 /**
- * YouTube 首页/Shorts 滑动方向旁观（恢复以前扫描时期的旧可见逻辑）：
- * 正常点 tab 切换进入首页或 Shorts 时 Dock 保持展开，人在界面里
- * 上滑才收成圆，不许一进 Shorts 就直接收圆。展开只有一个首页
- * 特例：Shorts 下滑展开恢复，首页和 Shorts 来源别人主页下滑不
- * 自动展开，只有列表真正滑回最顶部才自动展开；首页收成圆后
- * 点圆手动展开再下滑保持展开、不重新收圆，非手动展开没到顶
- * 下滑收圆/保持圆；别人主页点圆手动展开后下滑又收圆（到顶
- * 除外）。Shorts 界面
- * 本身展开停留 30 秒自动收圆，滑动和点圆手动展开重新计时。
- *
- * <p>信号来源是 YouTube 自己窗口的触摸方向：钩 Activity 的
- * dispatchTouchEvent 只看不拦，事件原样交给宿主，不扫页面、不拿
- * 几何猜页面。旧控制器就是这条路（onHostTouch：上滑越过阈值收起、
- * 回滑展开，首页累计 28dp）；这次只把方向结果交给 UnifiedDock 的
- * 默认关闭入口，只有 YouTube 启用，首页到顶与否由 UnifiedDock
- * 实测已登记的首页列表能不能再往上滚。评论/搜索打开时不受理
- * 方向，滚评论不会把 Dock 状态带偏，关掉恢复打开前状态。按下点
- * 落在 Dock 本体那一条带上不判定，免得点格子/拖胶囊被当刷视频；
- * 横滑占优放弃判定，免得横滑切 tab 误收圆。首页到顶展开不等
- * 延迟复查：下滑每一帧宿主处理完触摸后立刻判定，抬手后惯性
- * 逐帧判定，列表一到顶部同帧展开；Shorts别人主页仍走抬手后
- * 有界复查，不受首页即时判定影响。
+ * YouTube 滑动方向旁观（收圆总规则的方向信号）：首页（非视频区）
+ * 上滑收圆、下滑不展开、滑回列表顶部才展开；Shorts（视频区）进
+ * 界面不直接收圆、上滑收圆、下滑展开、展开停留 30 秒自动收圆
+ * （计时在 UnifiedDock）。钩 Activity 的 dispatchTouchEvent 只看
+ * 不拦，事件原样交给宿主，不扫页面、不拿几何猜页面；方向结果交
+ * UnifiedDock 判定，首页到顶与否由它实测已登记的首页列表能不能
+ * 再往上滚。按下点落在 Dock 本体那一条带上不判定，免得点格子/
+ * 拖胶囊被当刷视频；横滑占优放弃判定。首页下滑每一帧宿主处理完
+ * 触摸后立刻判定到顶，抬手后惯性逐帧判定，列表一到顶部同帧展开。
  */
 public final class YoutubeScrollCollapse {
 
@@ -69,8 +56,8 @@ public final class YoutubeScrollCollapse {
                 return chain.proceed(chain.getArgs().toArray());
             });
             Glass.logPublic("YouTube:滑动方向旁观已挂上"
-                    + "（上滑收圆，Shorts下滑展开，首页和Shorts别人主页"
-                    + "滑到顶部才展开，Shorts停留30秒自动收圆，只看不拦）");
+                    + "（上滑收圆，Shorts下滑展开，首页滑到顶部才展开，"
+                    + "Shorts停留30秒自动收圆，只看不拦）");
         } catch (Throwable t) {
             installed = false;
             Glass.warnOncePublic("youtube-scroll-touch",
@@ -85,7 +72,6 @@ public final class YoutubeScrollCollapse {
                 2f * ViewConfiguration.get(act).getScaledTouchSlop());
         int action = e.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
-            UnifiedDock.onScrollSurfaceTouchExternal(act);
             homeTopGen++;
             downStartAt = 0L;
             homeTopCheckPending = false;
@@ -129,7 +115,7 @@ public final class YoutubeScrollCollapse {
                     // 首页下滑每滑一段复查一次到顶没到顶。
                     anchorY = e.getRawY();
                 } else {
-                    // 评论/搜索/不在首页 Shorts：这一手势不再判定。
+                    // 不在收圆界面：这一手势不再判定。
                     armed = false;
                 }
             }
@@ -151,8 +137,7 @@ public final class YoutubeScrollCollapse {
                 downStartAt = e.getEventTime();
             }
             // 首页惯性滑回顶部：抬手同帧先查一次，之后逐帧查到展开
-            // 或超时，不等 150/400/800ms。Shorts别人主页仍走下面的
-            // 有界延迟复查；首页延迟复查只作兜底。
+            // 或超时，不等 150/400/800ms；下面的有界延迟复查只作兜底。
             if (downStartAt > 0L && !lastDirectionUp) {
                 int gen = ++homeTopGen;
                 long startAt = downStartAt;

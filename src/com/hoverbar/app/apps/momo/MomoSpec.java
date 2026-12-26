@@ -20,13 +20,14 @@ public final class MomoSpec implements UnifiedDock.Spec {
     @Override public String label() { return "陌陌"; }
     @Override public String anchorClass() { return "android.widget.LinearLayout"; }
     @Override public String anchorId() { return "tabwidget"; }
+    @Override public boolean pressTransparentBase() { return true; }
     @Override public boolean collapseOnHide() { return false; }
     @Override public String category() { return "社交"; }
     @Override public String shortName() { return "MM"; }
     @Override public String desc() { return "原生底栏"; }
     @Override public String sortKey() { return "MM"; }
     @Override public int accent() { return 0xFF1A1A1A; }
-    // 底色：包装层 maintab_bottom_container 背景/分隔线 + 内容铺底，切页复查（MomoBaseColor）。
+    // 底色：包装层 maintab_bottom_container 背景/分隔线压透明，切页复查（MomoBaseColor）。
     @Override public void onSelectedChanged(View bar, ViewGroup decor, int selected) {
         MomoBaseColor.onSelectedChanged(bar, decor, selected);
     }

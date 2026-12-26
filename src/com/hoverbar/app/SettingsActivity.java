@@ -1,10 +1,8 @@
 package com.hoverbar.app;
 
-import android.app.Activity;
 import androidx.activity.ComponentActivity;
 import android.content.ComponentName;
 import android.content.pm.PackageManager;
-import android.content.Intent;
 import android.os.Bundle;
 
 /**
@@ -45,17 +43,4 @@ public final class SettingsActivity extends ComponentActivity {
         }
     }
 
-    /** 从微信进程里拉起设置页。 */
-    static boolean open(Activity host) {
-        try {
-            Intent intent = new Intent();
-            intent.setClassName(Glass.PKG, Glass.PKG + ".SettingsActivity");
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            host.startActivity(intent);
-            return true;
-        } catch (Throwable t) {
-            Glass.warn("拉起设置页失败: " + t);
-            return false;
-        }
-    }
 }

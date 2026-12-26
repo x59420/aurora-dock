@@ -28,7 +28,6 @@ import java.util.function.IntConsumer;
  *     点哪格都不切页。单格是 X/1Fu.A03，带导航/tab枚举/两个 Function0/选中。
  *   · 整条栏照常 compose，单格绘制与 pill 背景被压掉（底色不画），
  *     每格真回调记下来；点 Dock 调原生 X/1Fu.A07(导航,tab,fn,fn2,选中,false) 切页。
- *   · 侧栏打开原生 pill 右移不消失：Dock 跟 X/1Je.A00() 偏移量同步右移。
  *   · 系统导航栏压透明，日志报实测色值，不宣称没验过的去底色。
  */
 public final class MuseDockController {
@@ -49,12 +48,6 @@ public final class MuseDockController {
     private static volatile int screenW = 0;
     private static volatile int screenH = 0;
     private static volatile float density = 1f;
-
-    /** Dock 顶边窗口坐标实测（applyGeometry 登记）：对话框底边停它上方4dp。 */
-    private static volatile int dockTopPx = 0;
-    private static volatile int visibleBottomPx = 0;
-    static int dockTopPx() { return dockTopPx; }
-    static int visibleBottomPx() { return visibleBottomPx; }
 
     static int screenW() { return screenW; }
     static int screenH() { return screenH; }
@@ -116,9 +109,9 @@ public final class MuseDockController {
                 return;
             }
             boolean dark = isDark(h.act);
-            h.layer.setAppearance(false, dark ? 2 : 1);
+            h.layer.setAppearance(dark ? 2 : 1);
             h.layer.setTabs(NO_LABELS, officialIcons(h.act, false), h.selected);
-            h.layer.setTabFills(officialIcons(h.act, true), null);
+            h.layer.setTabFills(officialIcons(h.act, true));
         } catch (Throwable t) {
             Glass.warnOnce("muse-push-tabs", "Muse:Dock图标推送失败 " + t);
         }
@@ -162,6 +155,16 @@ public final class MuseDockController {
         int selectedIconRes;
         int unselectedIconRes;
         boolean selected;
+        String badgeSource = "未读";
+    }
+
+    /** 角标参数当场实测：只记类型/值，不猜形态。 */
+    private static String argDesc(Object o) {
+        if (o == null) return "null";
+        String v;
+        try { v = String.valueOf(o); } catch (Throwable t) { v = "?"; }
+        if (v.length() > 80) v = v.substring(0, 80);
+        return o.getClass().getName() + "=" + v;
     }
 
     private static final Cell[] CELLS = new Cell[5];
@@ -174,16 +177,19 @@ public final class MuseDockController {
 
     private static void noteCellVisual(int pos, Cell c) {
         String sig = c.tabName + "|" + c.selectedIconRes
-                + "|" + c.unselectedIconRes + "|" + (c.spaceClick != null);
+                + "|" + c.unselectedIconRes + "|" + (c.spaceClick != null)
+                + "|" + c.badgeSource + "|" + c.selected;
         boolean changed;
         synchronized (CELL_SIG) {
             changed = !sig.equals(CELL_SIG[pos]);
             if (changed) CELL_SIG[pos] = sig;
         }
         if (changed) {
-            Glass.log("Muse:第" + (pos + 1) + "格原生图标 tab=" + c.tabName
+            Glass.log("Muse:认栏/切格当刻 第" + (pos + 1) + "格 tab=" + c.tabName
                     + " 线框图=" + c.unselectedIconRes
-                    + " 实心图=" + c.selectedIconRes);
+                    + " 实心图=" + c.selectedIconRes
+                    + " 选中=" + c.selected
+                    + " 角标来源=" + c.badgeSource);
             pushTabs(CURRENT);
         }
     }
@@ -220,6 +226,10 @@ public final class MuseDockController {
             c.selectedIconRes = intField(args[4], "selectedIconRes");
             c.unselectedIconRes = intField(args[4], "unselectedIconRes");
             c.selected = Boolean.TRUE.equals(args[12]);
+            // args[5]/args[6] 疑似角标参数，形态未核实：当场记类型/值，
+            // 不猜数字/红点/文字/图片，核实前不画角标、不假报跟原生。
+            c.badgeSource = "A03 args[5]=" + argDesc(args[5])
+                    + " args[6]=" + argDesc(args[6]) + " 形态待核实未画";
             synchronized (CELLS) { CELLS[pos] = c; }
             noteCellVisual(pos, c);
             if (c.selected && acceptSelected(pos)) {
@@ -418,11 +428,11 @@ public final class MuseDockController {
         return null;
     }
 
-    /** 原生 pill 是否该显示（跟随宿主信号：pillVisible 且侧栏没把它藏掉）。 */
+    /** 原生 pill 是否该显示（跟随宿主 pillVisible 信号）。 */
     private static volatile boolean nativeVisible = true;
     private static volatile boolean visKnown = false;
 
-    /** 宿主 pill 状态变化（侧栏打开/关闭、二级页等）：Dock 跟原生显隐。 */
+    /** 宿主 pill 状态变化（二级页等）：Dock 跟原生显隐。 */
     static void noteNativeVisible(boolean visible, String why) {
         if (visKnown && nativeVisible == visible) return;
         visKnown = true;
@@ -478,31 +488,6 @@ public final class MuseDockController {
         applySelected(CURRENT, idx);
     }
 
-    /** 侧栏右移量（px，原生 X/1Je.A00()）：Dock+挡板同步右移，不消失。 */
-    private static volatile float panelOffsetPx = 0f;
-
-    static void notePanelOffset(final float px) {
-        if (Math.abs(px - panelOffsetPx) < 0.5f) return;
-        boolean wasZero = Math.abs(panelOffsetPx) < 0.5f;
-        panelOffsetPx = px;
-        final Holder h = CURRENT;
-        if (h == null || h.layer == null) return;
-        if (wasZero || Math.abs(px) < 0.5f) {
-            Glass.log("Muse:侧栏偏移=" + Math.round(px) + "px Dock同步右移");
-        }
-        final View v = h.layer.view();
-        Runnable apply = new Runnable() {
-            @Override public void run() {
-                try {
-                    v.setTranslationX(px);
-                    if (h.shield != null) h.shield.setTranslationX(px);
-                } catch (Throwable ignored) {}
-            }
-        };
-        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) apply.run();
-        else v.post(apply);
-    }
-
     // ------------------------------------------------------------------ attach
 
     public static void attach(final Activity act) {
@@ -538,8 +523,6 @@ public final class MuseDockController {
             IntConsumer onTab = new IntConsumer() {
                 @Override public void accept(int i) { tapTab(act, i); }
             };
-            Runnable noop = new Runnable() { @Override public void run() { } };
-
             final Holder[] ref = new Holder[1];
             Consumer<android.graphics.Canvas> painter = canvas -> {
                 Holder hh = ref[0];
@@ -548,7 +531,7 @@ public final class MuseDockController {
                             hh.layer == null ? null : hh.layer.view(), hh.shield, canvas);
                 }
             };
-            DockLayer layer = IsoDock.create(act, log, onTab, noop, noop, noop, noop, painter);
+            DockLayer layer = IsoDock.create(act, log, onTab, () -> {}, painter);
             if (layer == null) {
                 Glass.warn("Muse:Compose 渲染器没起来，改用兜底玻璃层");
                 layer = FallbackDock.create(act, log, onTab);
@@ -588,7 +571,7 @@ public final class MuseDockController {
             }
 
             try {
-                layer.setAppearance(false, isDark(act) ? 2 : 1);
+                layer.setAppearance(isDark(act) ? 2 : 1);
                 Holder init = new Holder();
                 init.layer = layer;
                 init.act = act;
@@ -633,8 +616,6 @@ public final class MuseDockController {
                                 + " 宿主背景剥=" + MuseBarHook.hostBgStripped() + "次"
                                 + " 渐变剥=" + MuseBarHook.brushStripped() + "次"
                                 + " 链背景摘=" + MuseBarHook.hostChainStripped() + "个"
-                                + " 对话框背景95%=" + MuseBarHook.composerBg95() + "次"
-                                + " 对话框整框抬=" + MuseBarHook.composerRaised() + "次"
                                 + " 导航栏色=" + navColorHex(act)
                                 + " 文字=无（原生没文字）");
                         com.hoverbar.app.Evidence.ok("替换", 0L, "attach", "Muse 钩子底栏");
@@ -752,10 +733,6 @@ public final class MuseDockController {
             }
 
             int top = bottom - gapPx - pill;
-            // 实测登记：Dock高64dp离可见底8dp，顶边=bottom-72dp（窗口坐标）。
-            // 键盘打开 visible bottom 上移，Dock顶边跟着上移，目标随之走。
-            dockTopPx = top + overlayLoc[1];
-            visibleBottomPx = bottom + overlayLoc[1];
             Rect tabsRect = new Rect(left, top, left + tabsWidth, top + pill);
             int pad = (int) (40f * density);
             Rect region = new Rect(
@@ -763,7 +740,7 @@ public final class MuseDockController {
                     Math.max(0, top - pad),
                     Math.min(overlayW, left + tabsWidth + pad),
                     Math.min(overlayH, top + pill + pad));
-            iso.setGeometry(region, tabsRect, new Rect());
+            iso.setGeometry(region, tabsRect);
 
             if (h.shield != null) {
                 FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) h.shield.getLayoutParams();

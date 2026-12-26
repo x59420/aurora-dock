@@ -1,5 +1,8 @@
 package com.hoverbar.app.apps.alipay;
 
+import android.view.View;
+import android.view.ViewGroup;
+
 import com.hoverbar.app.UnifiedDock;
 
 /**
@@ -17,8 +20,16 @@ public final class AlipaySpec implements UnifiedDock.Spec {
     @Override public String label() { return "支付宝"; }
     @Override public String anchorClass() { return "android.widget.TabWidget"; }
     @Override public String anchorId() { return "tabs"; }
+    @Override public boolean pressTransparentBase() { return true; }
     @Override public boolean collapseOnHide() { return true; }
     @Override public int collapseTab() { return 2; }
+    // 底色本家复查：只压透明，不动高度、不动内容位置。
+    @Override public void onSelectedChanged(View bar, ViewGroup decor, int selected) {
+        AlipayBaseColor.onSelectedChanged(bar, decor, selected);
+    }
+    @Override public void onTeardown(View bar) {
+        AlipayBaseColor.onTeardown(bar);
+    }
     @Override public String category() { return "工具"; }
     @Override public String shortName() { return "ZFB"; }
     @Override public String desc() { return "底部五格"; }

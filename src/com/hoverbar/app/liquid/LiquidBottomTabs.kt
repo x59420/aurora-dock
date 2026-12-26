@@ -92,8 +92,6 @@ fun LiquidBottomTabs(
     isBlurEnabled: Boolean = true,
     /** 宿主算好的 Dock 宽度；null = 跟随 modifier 的宽度（设置页预览）。 */
     barWidth: Dp? = null,
-    /** 隐藏玻璃背景：不画那块玻璃，只留图标。 */
-    hideSurface: Boolean = false,
     /** 深浅色：null = 跟随系统。 */
     darkOverride: Boolean? = null,
     /** 图标/文字颜色；null = 主题 onSurface。宿主配色走这里。 */
@@ -105,7 +103,7 @@ fun LiquidBottomTabs(
     /** 长按拖动高亮跟手日志：触发/落点/松手切页/取消恢复。 */
     onDragLog: (String) -> Unit = {},
     /**
-     * 视频流收起进度 0..1（平台能力，六家直接全屏视频界面用）：
+     * 收圆进度 0..1（收圆总规则）：
      * 整条宽度/高度插值到左下角约 50dp 圆，底边与左边缘锚定；
      * 非选中格与文字由调用方按同一进度淡出，选中图标滑到圆心。
      */
@@ -116,19 +114,15 @@ fun LiquidBottomTabs(
      *  不缩放不位移（panelOffset 恒 0）。设置页手机预览用——
      *  预览 Dock 要能拖，按住时页面界面不要动。 */
     staticContainer: Boolean = false,
-    /** 选中胶囊表面色透明度；默认 0.1，调低透图标原色（QQ 动态格）。 */
-    capsuleSurfaceAlpha: Float = 0.1f,
     content: @Composable RowScope.((Int) -> Unit, Float, Float) -> Unit
 ) {
     val isLightTheme = !(darkOverride ?: isSystemInDarkTheme())
     val accentColor = if (accentOverride != 0) Color(accentOverride)
                       else MiuixTheme.colorScheme.primary
     val tabContentColor = contentColor ?: MiuixTheme.colorScheme.onSurface
-    val containerColor = when {
-        hideSurface -> Color.Transparent
-        else -> (if (isLightTheme) Color(0xFFFAFAFA) else Color(0xFF121212))
+    val containerColor =
+        (if (isLightTheme) Color(0xFFFAFAFA) else Color(0xFF121212))
             .copy(alpha = 0.4f)
-    }
 
     val tabsBackdrop = rememberLayerBackdrop()
     val density = LocalDensity.current
@@ -261,7 +255,7 @@ fun LiquidBottomTabs(
         fun activateTab(index: Int) {
             if (index !in 0 until tabsCount) return
             // 整条拖动松手已切页：格子 clickable 随后可能再触发一次，
-            // 300ms 内吞掉，避免重复切页两次（中间加号格同理）。
+            // 300ms 内吞掉，避免重复切页两次。
             if (android.os.SystemClock.uptimeMillis() < suppressClickUntilMs) return
             currentIndex = index
             onSelectedUpdated(index)
@@ -405,7 +399,7 @@ fun LiquidBottomTabs(
                         "长按拖动高亮跟手松手切页 落点格=" + targetIndex +
                         " 原选中格=" + startIndex
                     )
-                    // 松手走原生格点击同一回调（中间加号/头像格同理）。
+                    // 松手走原生格点击同一回调。
                     onSelectedUpdated(targetIndex)
                 } else if (up != null) {
                     // 普通点按：不消费、不在这里切页，交给每格 clickable；
@@ -443,7 +437,7 @@ fun LiquidBottomTabs(
                 .then(wholeBarDragModifier)
                 .graphicsLayer { translationX = panelOffset }
                 .then(
-                    if (isBlurEnabled && !hideSurface) {
+                    if (isBlurEnabled) {
                         Modifier.drawBackdrop(
                             backdrop = backdrop,
                             shape = { Capsule() },
@@ -465,9 +459,9 @@ fun LiquidBottomTabs(
                             },
                             onDrawSurface = { drawRect(containerColor) }
                         )
-                    } else if (!hideSurface) {
+                    } else {
                         Modifier.background(containerColor, Capsule())
-                    } else Modifier
+                    }
                 )
                 // 整条 Dock 可拖（扫描时期/设置页底栏同款，见上）。
                 // 收起态不拖：整颗圆只负责点开，触摸区域随圆缩小、其余穿透。
@@ -500,12 +494,8 @@ fun LiquidBottomTabs(
                 // 取样层颜色 = 拖动时被拎起那颗的颜色：品牌色优先。
                 // 原版用 ColorFilter.tint(accent) 整层染色，会把头像也染掉，
                 // 这里改走 LocalContentColor，图标按内容色着色、头像保留原色。
-                // capsuleSurfaceAlpha=0（QQ 动态格去灰）：取样层内容色
-                // 改品牌蓝，胶囊折射出的图标/文字是蓝色不是内容灰，
-                // 灰层全撤透蓝；默认 0.1 的宿主不变。
                 LocalContentColor provides
                         (if (accentOverride != 0) Color(accentOverride)
-                         else if (capsuleSurfaceAlpha == 0f) accentColor
                          else tabContentColor),
                 LocalLiquidBottomTabSample provides true,
             ) {
@@ -530,15 +520,7 @@ fun LiquidBottomTabs(
                             highlight = {
                                 Highlight.Default.copy(alpha = dampedDragAnimation.pressProgress)
                             },
-                            // 胶囊采样层容器色按 capsuleSurfaceAlpha
-                            // 比例撤：默认 0.1 不变；QQ 动态格推 0 时
-                            // 采样层不再叠一层容器灰压图标原色。
-                            onDrawSurface = {
-                                drawRect(containerColor.copy(
-                                    alpha = containerColor.alpha
-                                        * (capsuleSurfaceAlpha / 0.1f)
-                                            .coerceIn(0f, 1f)))
-                            }
+                            onDrawSurface = { drawRect(containerColor) }
                         )
                         .then(interactiveHighlight?.modifier ?: Modifier)
                         .height(capsuleHeight)
@@ -613,8 +595,8 @@ fun LiquidBottomTabs(
                             onDrawSurface = {
                                 val progress = dampedDragAnimation.pressProgress
                                 drawRect(
-                                    if (isLightTheme) Color.Black.copy(capsuleSurfaceAlpha)
-                                    else Color.White.copy(capsuleSurfaceAlpha),
+                                    if (isLightTheme) Color.Black.copy(0.1f)
+                                    else Color.White.copy(0.1f),
                                     alpha = 1f - progress
                                 )
                                 drawRect(Color.Black.copy(alpha = 0.03f * progress))
@@ -636,7 +618,7 @@ fun LiquidBottomTabs(
                         }
                         // 无模糊兜底同样整条拖动，胶囊不单独接手势。
                         .clip(Capsule())
-                        .background(accentColor.copy(alpha = 0.15f * (capsuleSurfaceAlpha / 0.1f).coerceIn(0f, 1f)), Capsule())
+                        .background(accentColor.copy(alpha = 0.15f), Capsule())
                         .height(capsuleHeight)
                         .fillMaxWidth(1f / tabsCount),
                     contentAlignment = Alignment.CenterStart,

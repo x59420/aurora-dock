@@ -64,35 +64,17 @@ public final class IsoDock implements DockLayer {
     }
 
     private final Method setGeometryMethod;
-    private final Method setFanMethod;
-    private final Method setBackdropMethod;
-    private final Method setBackdropVideoMethod;
-    private final Method clearBackdropMethod;
-    private final Method setBackdropSuppressedMethod;
-    private final Method setBackdropKeepAliveMethod;
+    private final Method setAppearanceMethod;
     private final Method setTabsMethod;
     private final Method setSelectedOnlyMethod;
     private final Method setTabFillsMethod;
-    private final Method setTabAvatarsMethod;
     private final Method setTabKeepLineMethod;
-    private final Method setPlusMethod;
     private final Method setBadgesMethod;
     private final Method setBadgeTextsMethod;
     private final Method setBadgeImagesMethod;
-    private final Method setPlusCameraMethod;
-    private final Method setPlusSquareMethod;
-    private final Method setPlusWideMethod;
-    private final Method setIconBounceMethod;
-    private final Method setIconSizesMethod;
-    private final Method setLabelTextSizeSpMethod;
     private final Method setSelectedLabelColorMethod;
     private final Method setUnselectedLabelColorMethod;
-    private final Method setCapsuleSurfaceAlphaMethod;
-    private final Method setSelectedLabelGradientMethod;
     private final Method setFeedCollapsedMethod;
-    private final Method setSideRailMethod;
-    private final Method setSideRailBackdropMethod;
-    private final Method setAppearanceMethod;
     private final Method setOnDraggingChangedMethod;
     private final Method isBrokenMethod;
     private final Method hasDrawnMethod;
@@ -102,147 +84,19 @@ public final class IsoDock implements DockLayer {
 
     private IsoDock(View view, Class<?> iso) throws NoSuchMethodException {
         this.view = view;
-        this.setGeometryMethod = iso.getMethod("setGeometry", Rect.class, Rect.class, Rect.class);
-        this.setFanMethod = iso.getMethod("setFan", boolean.class, Rect.class, boolean.class);
-        this.setBackdropMethod = iso.getMethod("setBackdrop", Bitmap.class);
-        Method backdropVideo = null;
-        try {
-            backdropVideo = iso.getMethod("setBackdrop", Bitmap.class, boolean.class);
-        } catch (Throwable ignored) {
-        }
-        this.setBackdropVideoMethod = backdropVideo;
-        this.clearBackdropMethod = iso.getMethod("clearBackdrop");
-        Method suppressed = null;
-        try {
-            suppressed = iso.getMethod("setBackdropSuppressed", boolean.class);
-        } catch (Throwable ignored) {
-        }
-        this.setBackdropSuppressedMethod = suppressed;
-        Method keepAlive = null;
-        try {
-            keepAlive = iso.getMethod("setBackdropKeepAlive", boolean.class);
-        } catch (Throwable ignored) {
-        }
-        this.setBackdropKeepAliveMethod = keepAlive;
+        this.setGeometryMethod = iso.getMethod("setGeometry", Rect.class, Rect.class);
+        this.setAppearanceMethod = iso.getMethod("setAppearance", int.class);
         this.setTabsMethod = iso.getMethod("setTabs", String[].class, Bitmap[].class, int.class);
-        Method selectedOnly = null;
-        try {
-            selectedOnly = iso.getMethod("setSelectedOnly", int.class);
-        } catch (Throwable ignored) {
-        }
-        this.setSelectedOnlyMethod = selectedOnly;
-        this.setTabFillsMethod = iso.getMethod("setTabFills", Bitmap[].class, boolean[].class);
-        Method avatars = null;
-        try {
-            avatars = iso.getMethod("setTabAvatars", boolean[].class);
-        } catch (Throwable ignored) {
-        }
-        this.setTabAvatarsMethod = avatars;
-        Method keepLine = null;
-        try {
-            keepLine = iso.getMethod("setTabKeepLineColors", boolean[].class);
-        } catch (Throwable ignored) {
-        }
-        this.setTabKeepLineMethod = keepLine;
-        this.setPlusMethod = iso.getMethod("setPlus", int.class, int.class);
+        this.setSelectedOnlyMethod = iso.getMethod("setSelectedOnly", int.class);
+        this.setTabFillsMethod = iso.getMethod("setTabFills", Bitmap[].class);
+        this.setTabKeepLineMethod = iso.getMethod("setTabKeepLineColors", boolean[].class);
         this.setBadgesMethod = iso.getMethod("setBadges", int[].class);
-        Method badgeTexts = null;
-        try {
-            badgeTexts = iso.getMethod("setBadgeTexts", String[].class);
-        } catch (Throwable ignored) {
-        }
-        this.setBadgeTextsMethod = badgeTexts;
-        Method badgeImages = null;
-        try {
-            badgeImages = iso.getMethod("setBadgeImages", Bitmap[].class);
-        } catch (Throwable ignored) {
-        }
-        this.setBadgeImagesMethod = badgeImages;
-        Method cam = null;
-        try {
-            cam = iso.getMethod("setPlusCamera", boolean.class);
-        } catch (Throwable ignored) {
-        }
-        this.setPlusCameraMethod = cam;
-        Method sq = null;
-        try {
-            sq = iso.getMethod("setPlusSquare", boolean.class);
-        } catch (Throwable ignored) {
-        }
-        this.setPlusSquareMethod = sq;
-        Method wide = null;
-        try {
-            wide = iso.getMethod("setPlusWide", boolean.class);
-        } catch (Throwable ignored) {
-        }
-        this.setPlusWideMethod = wide;
-        Method bounce = null;
-        try {
-            bounce = iso.getMethod("setIconBounce", boolean.class);
-        } catch (Throwable ignored) {
-        }
-        this.setIconBounceMethod = bounce;
-        Method sizes = null;
-        try {
-            sizes = iso.getMethod("setIconSizes", float[].class);
-        } catch (Throwable ignored) {
-        }
-        this.setIconSizesMethod = sizes;
-        Method labelSize = null;
-        try {
-            labelSize = iso.getMethod("setLabelTextSizeSp", float.class);
-        } catch (Throwable ignored) {
-        }
-        this.setLabelTextSizeSpMethod = labelSize;
-        Method selLabel = null;
-        try {
-            selLabel = iso.getMethod("setSelectedLabelColor", int.class);
-        } catch (Throwable ignored) {
-        }
-        this.setSelectedLabelColorMethod = selLabel;
-        Method unselLabel = null;
-        try {
-            unselLabel = iso.getMethod("setUnselectedLabelColor", int.class);
-        } catch (Throwable ignored) {
-        }
-        this.setUnselectedLabelColorMethod = unselLabel;
-        Method capAlpha = null;
-        try {
-            capAlpha = iso.getMethod("setCapsuleSurfaceAlpha", float.class);
-        } catch (Throwable ignored) {
-        }
-        this.setCapsuleSurfaceAlphaMethod = capAlpha;
-        Method selGrad = null;
-        try {
-            selGrad = iso.getMethod("setSelectedLabelGradient", int[].class);
-        } catch (Throwable ignored) {
-        }
-        this.setSelectedLabelGradientMethod = selGrad;
-        Method feed = null;
-        try {
-            feed = iso.getMethod("setFeedCollapsed", boolean.class);
-        } catch (Throwable ignored) {
-        }
-        this.setFeedCollapsedMethod = feed;
-        Method rail = null;
-        try {
-            rail = iso.getMethod("setSideRail", Rect.class, Rect[].class, Bitmap[].class);
-        } catch (Throwable ignored) {
-        }
-        this.setSideRailMethod = rail;
-        Method railBackdrop = null;
-        try {
-            railBackdrop = iso.getMethod("setSideRailBackdrop", Bitmap.class, Rect.class, boolean.class);
-        } catch (Throwable ignored) {
-        }
-        this.setSideRailBackdropMethod = railBackdrop;
-        this.setAppearanceMethod = iso.getMethod("setAppearance", boolean.class, int.class);
-        Method dragging = null;
-        try {
-            dragging = iso.getMethod("setOnDraggingChanged", Consumer.class);
-        } catch (Throwable ignored) {
-        }
-        this.setOnDraggingChangedMethod = dragging;
+        this.setBadgeTextsMethod = iso.getMethod("setBadgeTexts", String[].class);
+        this.setBadgeImagesMethod = iso.getMethod("setBadgeImages", Bitmap[].class);
+        this.setSelectedLabelColorMethod = iso.getMethod("setSelectedLabelColor", int.class);
+        this.setUnselectedLabelColorMethod = iso.getMethod("setUnselectedLabelColor", int.class);
+        this.setFeedCollapsedMethod = iso.getMethod("setFeedCollapsed", boolean.class);
+        this.setOnDraggingChangedMethod = iso.getMethod("setOnDraggingChanged", Consumer.class);
         this.isBrokenMethod = iso.getMethod("isBroken");
         this.hasDrawnMethod = iso.getMethod("hasDrawn");
         this.disposeMethod = iso.getMethod("dispose");
@@ -269,8 +123,8 @@ public final class IsoDock implements DockLayer {
      * 建一个在隔离类加载器里跑的玻璃层。任何一步失败都返回 null，
      * 由调用方保留抖音原生底栏，绝不在宿主里硬塞一套可能撞版本的 Compose。
      */
-    public static IsoDock create(Context context, Consumer<String> log, IntConsumer onTab, Runnable onPlus,
-                          Runnable onLongPress, Runnable onFanToggle, Runnable onFeedExpand,
+    public static IsoDock create(Context context, Consumer<String> log, IntConsumer onTab,
+                          Runnable onFeedExpand,
                           Consumer<android.graphics.Canvas> hostPainter) {
         if (context == null) return null;
         Class<?> iso = isoClass;
@@ -305,10 +159,8 @@ public final class IsoDock implements DockLayer {
         }
         try {
             Method create = iso.getMethod("create", Context.class,
-                    Consumer.class, IntConsumer.class, Runnable.class, Runnable.class,
-                    Runnable.class, Runnable.class, Consumer.class);
-            Object overlay = create.invoke(null, context, log, onTab, onPlus, onLongPress,
-                    onFanToggle, onFeedExpand, hostPainter);
+                    Consumer.class, IntConsumer.class, Runnable.class, Consumer.class);
+            Object overlay = create.invoke(null, context, log, onTab, onFeedExpand, hostPainter);
             if (!(overlay instanceof View)) {
                 log.accept("隔离类没有返回 View：" + overlay);
                 return null;
@@ -423,57 +275,13 @@ public final class IsoDock implements DockLayer {
     }
 
     @Override
-    public void setGeometry(Rect region, Rect tabs, Rect plus) {
-        invoke(setGeometryMethod, "setGeometry", region, tabs, plus);
+    public void setGeometry(Rect region, Rect tabs) {
+        invoke(setGeometryMethod, "setGeometry", region, tabs);
     }
 
     @Override
-    public boolean supportsFan() {
-        return true;
-    }
-
-    @Override
-    public void setFan(boolean enabled, Rect anchor, boolean open) {
-        if (setFanMethod == null) return;
-        invoke(setFanMethod, "setFan", enabled, anchor, open);
-    }
-
-    @Override
-    public void setBackdrop(Bitmap bitmap) {
-        invoke(setBackdropMethod, "setBackdrop", bitmap);
-    }
-
-    @Override
-    public void setBackdrop(Bitmap bitmap, boolean videoComposite) {
-        if (setBackdropVideoMethod == null) {
-            setBackdrop(bitmap);
-            return;
-        }
-        invoke(setBackdropVideoMethod, "setBackdrop", bitmap, videoComposite);
-    }
-
-    /** 采样整片发黑时清掉背景图，别让玻璃变成一块黑玻璃。 */
-    @Override
-    public void clearBackdrop() {
-        invoke(clearBackdropMethod, "clearBackdrop");
-    }
-
-    @Override
-    public void setBackdropSuppressed(boolean suppressed) {
-        if (setBackdropSuppressedMethod == null) return;
-        invoke(setBackdropSuppressedMethod, "setBackdropSuppressed", suppressed);
-    }
-
-    @Override
-    public void setBackdropKeepAlive(boolean keepAlive) {
-        if (setBackdropKeepAliveMethod == null) return;
-        invoke(setBackdropKeepAliveMethod, "setBackdropKeepAlive", keepAlive);
-    }
-
-    /** 隐藏玻璃背景 / 深浅模式：玻璃浓淡固定为默认那一档。 */
-    @Override
-    public void setAppearance(boolean hideBackground, int themeMode) {
-        invoke(setAppearanceMethod, "setAppearance", hideBackground, themeMode);
+    public void setAppearance(int themeMode) {
+        invoke(setAppearanceMethod, "setAppearance", themeMode);
     }
 
     @Override
@@ -483,30 +291,17 @@ public final class IsoDock implements DockLayer {
 
     @Override
     public void setSelectedOnly(int selected) {
-        if (setSelectedOnlyMethod == null) return;
         invoke(setSelectedOnlyMethod, "setSelectedOnly", selected);
     }
 
     @Override
-    public void setTabFills(Bitmap[] fills, boolean[] keepColor) {
-        invoke(setTabFillsMethod, "setTabFills", fills, keepColor);
-    }
-
-    @Override
-    public void setTabAvatars(boolean[] avatars) {
-        if (setTabAvatarsMethod == null) return;
-        invoke(setTabAvatarsMethod, "setTabAvatars", (Object) avatars);
+    public void setTabFills(Bitmap[] fills) {
+        invoke(setTabFillsMethod, "setTabFills", (Object) fills);
     }
 
     @Override
     public void setTabKeepLineColors(boolean[] keepLine) {
-        if (setTabKeepLineMethod == null) return;
         invoke(setTabKeepLineMethod, "setTabKeepLineColors", (Object) keepLine);
-    }
-
-    @Override
-    public void setPlus(int color, int inlineIndex) {
-        invoke(setPlusMethod, "setPlus", color, inlineIndex);
     }
 
     @Override
@@ -516,100 +311,31 @@ public final class IsoDock implements DockLayer {
 
     @Override
     public void setBadgeTexts(String[] texts) {
-        if (setBadgeTextsMethod == null) return;
         invoke(setBadgeTextsMethod, "setBadgeTexts", (Object) texts);
     }
 
     @Override
     public void setBadgeImages(Bitmap[] images) {
-        if (setBadgeImagesMethod == null) return;
         invoke(setBadgeImagesMethod, "setBadgeImages", (Object) images);
     }
 
     @Override
-    public void setPlusCamera(boolean on) {
-        if (setPlusCameraMethod == null) return;
-        invoke(setPlusCameraMethod, "setPlusCamera", on);
-    }
-
-    @Override
-    public void setPlusSquare(boolean on) {
-        if (setPlusSquareMethod == null) return;
-        invoke(setPlusSquareMethod, "setPlusSquare", on);
-    }
-
-    @Override
-    public void setPlusWide(boolean on) {
-        if (setPlusWideMethod == null) return;
-        invoke(setPlusWideMethod, "setPlusWide", on);
-    }
-
-    @Override
-    public void setIconBounce(boolean on) {
-        if (setIconBounceMethod == null) return;
-        invoke(setIconBounceMethod, "setIconBounce", on);
-    }
-
-    @Override
-    public void setIconSizes(float[] sizesDp) {
-        if (setIconSizesMethod == null) return;
-        invoke(setIconSizesMethod, "setIconSizes", sizesDp);
-    }
-
-    @Override
-    public void setLabelTextSizeSp(float sizeSp) {
-        if (setLabelTextSizeSpMethod == null) return;
-        invoke(setLabelTextSizeSpMethod, "setLabelTextSizeSp", sizeSp);
-    }
-
-    @Override
     public void setSelectedLabelColor(int color) {
-        if (setSelectedLabelColorMethod == null) return;
         invoke(setSelectedLabelColorMethod, "setSelectedLabelColor", color);
     }
 
     @Override
     public void setUnselectedLabelColor(int color) {
-        if (setUnselectedLabelColorMethod == null) return;
         invoke(setUnselectedLabelColorMethod, "setUnselectedLabelColor", color);
     }
 
     @Override
-    public void setCapsuleSurfaceAlpha(float alpha) {
-        if (setCapsuleSurfaceAlphaMethod == null) return;
-        invoke(setCapsuleSurfaceAlphaMethod, "setCapsuleSurfaceAlpha", alpha);
-    }
-
-    @Override
-    public void setSelectedLabelGradient(int[] colors) {
-        if (setSelectedLabelGradientMethod == null) return;
-        invoke(setSelectedLabelGradientMethod, "setSelectedLabelGradient",
-                new Object[]{colors});
-    }
-
-    @Override
     public void setFeedCollapsed(boolean collapsed) {
-        if (setFeedCollapsedMethod == null) return;
         invoke(setFeedCollapsedMethod, "setFeedCollapsed", collapsed);
-    }
-
-
-
-    @Override
-    public void setSideRail(Rect rect, Rect[] itemRects, Bitmap[] items) {
-        if (setSideRailMethod == null) return;
-        invoke(setSideRailMethod, "setSideRail", rect, itemRects, items);
-    }
-
-    @Override
-    public void setSideRailBackdrop(Bitmap bitmap, Rect rect, boolean videoComposite) {
-        if (setSideRailBackdropMethod == null) return;
-        invoke(setSideRailBackdropMethod, "setSideRailBackdrop", bitmap, rect, videoComposite);
     }
 
     @Override
     public void setOnDraggingChanged(Consumer<Boolean> listener) {
-        if (setOnDraggingChangedMethod == null) return;
         invoke(setOnDraggingChangedMethod, "setOnDraggingChanged", listener);
     }
 
@@ -643,11 +369,6 @@ public final class IsoDock implements DockLayer {
     }
 
     /** 模块 APK 在哪：先问 LSPosed，再翻自己的类加载器，再看类来源，最后问包管理器。 */
-    /** 给图标资源加载用：拿模块本体的 APK 路径。 */
-    public static String moduleApkPath(Context context) {
-        return moduleApk(context);
-    }
-
     private static String moduleApk(Context context) {
         String hint = modulePathHint;
         if (isFile(hint)) return hint;

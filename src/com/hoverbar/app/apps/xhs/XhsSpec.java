@@ -1,5 +1,8 @@
 package com.hoverbar.app.apps.xhs;
 
+import android.view.View;
+import android.view.ViewGroup;
+
 import com.hoverbar.app.UnifiedDock;
 
 /**
@@ -17,7 +20,17 @@ public final class XhsSpec implements UnifiedDock.Spec {
     @Override public String label() { return "小红书"; }
     @Override public String anchorClass() { return "com.xingin.xhs.homepage.tabbar.TabBarView"; }
     @Override public String anchorId() { return null; }
+    @Override public boolean pressTransparentBase() { return true; }
     @Override public boolean collapseOnHide() { return false; }
+    // 底色本家复查（2026-12-27 对比旧扫描恢复，只动小红书）。
+    @Override public void onSelectedChanged(View bar, ViewGroup decor, int selected) {
+        XhsBaseColor.onSelectedChanged(bar, decor, selected);
+    }
+    @Override public void onTeardown(View bar) {
+        XhsBaseColor.onTeardown(bar);
+    }
+    // 原生栏 alpha 写回拦截（旧版每帧复压的钩子版，只动小红书）。
+    @Override public boolean keepNativeBarAlphaZero() { return true; }
     @Override public String category() { return "视频"; }
     @Override public String shortName() { return "XHS"; }
     @Override public String desc() { return "底部五格"; }

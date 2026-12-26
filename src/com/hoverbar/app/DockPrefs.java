@@ -15,8 +15,6 @@ public final class DockPrefs {
     static final String NAME = "hoverbar_dock_settings";
 
     private static final String KEY_ENABLED = "enabled";
-    private static final String KEY_SHOW_PLUS = "show_plus";
-    private static final String KEY_ENTRY_OFFSET = "entry_top_offset_dp";
     /** 日志开关：关掉之后只留警告/错误，LSPosed 里不再刷日常流程。 */
     private static final String KEY_LOG = "verbose_log";
     /**
@@ -52,15 +50,6 @@ public final class DockPrefs {
     private static final String KEY_COLOR_STYLE = "color_style";
     /** 色彩标准：0=SPEC_2021，1=SPEC_2025。 */
     private static final String KEY_COLOR_SPEC = "color_spec";
-    /** 隐藏玻璃背景：只留图标，不画那块玻璃。 */
-    private static final String KEY_HIDE_BG = "hide_glass_background";
-    /** 底部背景透明：清掉原生底栏那一条的底色 / 渐变压暗层。 */
-    private static final String KEY_BOTTOM_TRANSPARENT = "bottom_transparent";
-    /** 原生弹层 / 菜单背景透明：底部菜单、分享面板这类宿主自己铺的那层底。 */
-    /** 抓不到视频画面时，用界面主色垫底（不开就是原来的纯黑玻璃）。 */
-    private static final String KEY_VIDEO_TINT = "video_tint_fallback";
-    /** 消息防撤回：拦住把消息改写成「撤回了一条消息」的那次落库。 */
-    /** 聊天页头像上方显示时分秒。 */
     /** 配置版本号：模块里的设置页写盘时打一个时间戳，宿主这边比它新才覆盖。 */
     private static final String KEY_REV = "settings_rev";
 
@@ -78,14 +67,6 @@ public final class DockPrefs {
         return tabCount >= 5 ? SIDE_MARGIN_5_DP : SIDE_MARGIN_DP;
     }
 
-    static final int MIN_HEIGHT = 52;
-    static final int MAX_HEIGHT = 88;
-    static final int MIN_TAB_WIDTH = 60;
-    static final int MAX_TAB_WIDTH = 100;
-    static final int MIN_SIDE_MARGIN = 12;
-    static final int MAX_SIDE_MARGIN = 40;
-    static final int MIN_BOTTOM_GAP = 0;
-    static final int MAX_BOTTOM_GAP = 28;
 
     private DockPrefs() {
     }
@@ -139,16 +120,6 @@ public final class DockPrefs {
             // 框架还没就绪：这一轮用本地，下次再试。
             return cached;
         }
-    }
-
-    /** 微信开关：总开关 + 微信这一格。 */
-    public static boolean wxEnabled(Context context) {
-        return enabled(context) && hostEnabled(context, Hosts.WX);
-    }
-
-    /** QQ 开关：总开关 + QQ 这一格。 */
-    public static boolean qqEnabled(Context context) {
-        return enabled(context) && hostEnabled(context, Hosts.QQ);
     }
 
     /** 启用着玻璃 Dock 的宿主包名集合（默认全开）。 */
@@ -253,18 +224,8 @@ public final class DockPrefs {
         writeBool(context, KEY_ENABLED, value);
     }
 
-    public static boolean showPlusButton(Context context) {
-        return readBool(context, KEY_SHOW_PLUS, true);
-    }
 
-    public static void setShowPlusButton(Context context, boolean value) {
-        writeBool(context, KEY_SHOW_PLUS, value);
-    }
 
-    /** 设置入口在抖音设置页里往下挪多少（避开顶部标题栏）。 */
-    public static int entryOffsetDp(Context context) {
-        return clamp(readInt(context, KEY_ENTRY_OFFSET, 0), 0, 240);
-    }
 
     /**
      * 日志开关（默认关）。
@@ -386,32 +347,11 @@ public final class DockPrefs {
         writeInt(context, KEY_COLOR_SPEC, clamp(value, 0, 1));
     }
 
-    /** 隐藏玻璃背景：只留图标和「＋」，不画那块玻璃。默认关。 */
-    public static boolean hideGlassBackground(Context context) {
-        return readBool(context, KEY_HIDE_BG, false);
-    }
 
-    public static void setHideGlassBackground(Context context, boolean value) {
-        writeBool(context, KEY_HIDE_BG, value);
-    }
 
-    /** 底部背景透明。默认开；关掉就保留抖音原生那条底色。 */
-    public static boolean bottomTransparent(Context context) {
-        return readBool(context, KEY_BOTTOM_TRANSPARENT, true);
-    }
 
-    public static void setBottomTransparent(Context context, boolean value) {
-        writeBool(context, KEY_BOTTOM_TRANSPARENT, value);
-    }
 
-    /** 视频画面抓不到时的主色兜底。默认开；关掉就是原来的黑玻璃。 */
-    public static boolean videoTintFallback(Context context) {
-        return readBool(context, KEY_VIDEO_TINT, true);
-    }
 
-    public static void setVideoTintFallback(Context context, boolean value) {
-        writeBool(context, KEY_VIDEO_TINT, value);
-    }
 
     public static void setLogEnabled(Context context, boolean value) {
         writeBool(context, KEY_LOG, value);
@@ -516,7 +456,7 @@ public final class DockPrefs {
         }
     }
 
-    public static int clamp(int value, int min, int max) {
+    private static int clamp(int value, int min, int max) {
         return value < min ? min : (value > max ? max : value);
     }
 }

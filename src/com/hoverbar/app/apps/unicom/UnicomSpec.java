@@ -1,5 +1,8 @@
 package com.hoverbar.app.apps.unicom;
 
+import android.view.View;
+import android.view.ViewGroup;
+
 import com.hoverbar.app.UnifiedDock;
 
 /**
@@ -17,7 +20,15 @@ public final class UnicomSpec implements UnifiedDock.Spec {
     @Override public String label() { return "中国联通"; }
     @Override public String anchorClass() { return "com.sinovatech.unicom.basic.ui.view.MainTabView"; }
     @Override public String anchorId() { return "main_tab_layout"; }
+    @Override public boolean pressTransparentBase() { return true; }
     @Override public boolean collapseOnHide() { return false; }
+    // 底色本家复查：只压透明，不动高度、不动内容位置。
+    @Override public void onSelectedChanged(View bar, ViewGroup decor, int selected) {
+        UnicomBaseColor.onSelectedChanged(bar, decor, selected);
+    }
+    @Override public void onTeardown(View bar) {
+        UnicomBaseColor.onTeardown(bar);
+    }
     @Override public String category() { return "工具"; }
     @Override public String shortName() { return "LT"; }
     @Override public String desc() { return "底部五格"; }

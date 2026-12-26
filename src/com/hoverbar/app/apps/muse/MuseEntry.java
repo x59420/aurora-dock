@@ -10,12 +10,11 @@ import com.hoverbar.app.Hooks;
 /**
  * Muse（com.facebook.aura）专属入口。
  *
- * 21.0.0.28.138：整屏 Compose 宿主，底栏不是 View。
- * 这一版只做「钩子方式探针底栏」：
- *   · 装 MuseBarHook（钩住 AuraTabBarHost / 固定底栏单格 composable），
- *     命中就记认栏探针，没挂上记警告；
- *   · 钩 Activity.onResume，第一眼把窗口/ComposeView 结构记一行，给下一步接 Dock 用。
- * 不压原生栏、不改布局、不起轮询。
+ * 21.0.0.28.138：整屏 Compose 宿主，底栏不是 View。MuseBarHook
+ * 精确钩整条栏/单格/背景，MuseDockController 只留原生图标进统一
+ * 玻璃 Dock；原生无文字不加文字。底色逐层压透明，显隐跟原生
+ * pillVisible，角标参数当场记日志。日志在认栏/清底色/切格当刻记
+ * 类名、参数来源和实测值，不只报结果。
  */
 public final class MuseEntry {
 
@@ -84,7 +83,7 @@ public final class MuseEntry {
         }
     }
 
-    /** 热重载后重新挂回（本版没有 Dock 层：只重新确认钩子） */
+    /** 热重载后重新挂回 Dock。 */
     public static void attach(Activity a) {
         try {
             if (a != null && MuseAssets.PKG.equals(a.getPackageName())) onResume(a);

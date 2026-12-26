@@ -1,5 +1,8 @@
 package com.hoverbar.app.apps.dewu;
 
+import android.view.View;
+import android.view.ViewGroup;
+
 import com.hoverbar.app.UnifiedDock;
 
 /**
@@ -17,7 +20,15 @@ public final class DewuSpec implements UnifiedDock.Spec {
     @Override public String label() { return "得物"; }
     @Override public String anchorClass() { return "com.shizhuang.duapp.modules.home.widget.TabLinearLayout"; }
     @Override public String anchorId() { return "ll_tabs"; }
+    @Override public boolean pressTransparentBase() { return true; }
     @Override public boolean collapseOnHide() { return false; }
+    // 底色本家复查：只压透明，不动高度、不动内容位置。
+    @Override public void onSelectedChanged(View bar, ViewGroup decor, int selected) {
+        DewuBaseColor.onSelectedChanged(bar, decor, selected);
+    }
+    @Override public void onTeardown(View bar) {
+        DewuBaseColor.onTeardown(bar);
+    }
     @Override public String category() { return "购物"; }
     @Override public String shortName() { return "DW"; }
     @Override public String desc() { return "底部四格"; }

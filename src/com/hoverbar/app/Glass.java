@@ -39,7 +39,7 @@ public final class Glass {
     /**
      * Dock 上沿（窗口坐标），按实际定位公式：可见区底边（与屏底−导航栏
      * 取小）− 用户底边距 − 用户高度。旧「与原生栏同中心」公式在内容铺到
-     * 物理屏底的宿主把上沿算低约 12dp，控件抬不够（贴吧真机反馈）。
+     * 物理屏底的宿主把上沿算低约 12dp，位置算不准。
      * 量不到可见区时返回 fallback（同中心公式值）。
      */
     public static int dockTop(Context ctx, View decor, int rootH, float d, int fallback) {

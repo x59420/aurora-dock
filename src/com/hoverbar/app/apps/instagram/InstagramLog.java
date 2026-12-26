@@ -17,21 +17,14 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Instagram 专属日志获取通道（2026-12-26 用户真机：Instagram 段完全没有）。
- *
- * <p>根因在代码里能定准：Instagram 入口、统一 Dock 挂载、加号点击和
- * 加号识别行此前大多走 {@link Glass#log} 的 I 级流水。I 级流水同时受
- * 「记录日志」总开关和「只记录这几家」按家名单过滤；入口安装又发生在
- * Application 建好之前、日志开关同步只在统一 Dock 认到原生栏后才跑，
- * 所以安装成功行在同步前就被吞了。重写后入口心跳也没有调用方，
- * {@link LogBus#writeAlways} 存在但没人发。结果是 Instagram 明明进了
- * 进程、Dock 也挂了，手动上传里却可能一段都没有，分不清是没进进程、
- * 开关没同步、按家名单过滤，还是加号没认到。
- *
- * <p>这里只给 Instagram 补一条有界的关键行通道：入口心跳、原生栏实测、
- * 加号隐藏/证据/恢复。关键行走 writeAlways，绕过 I 级详细/按家过滤，
- * 但不绕过用户总开关——接收端 LogReceiver 仍按「记录日志」决定落不落盘，
- * 总开关关着时这些行会被丢掉。心跳行把进程名、总开关、按家名单是否含
- * Instagram 一并写清；10 秒内没实测到原生栏记警告，不许静默。
+ * 入口安装发生在 Application 建好之前、日志开关同步只在统一 Dock 认到
+ * 原生栏后才跑，I 级流水又受「记录日志」总开关和「只记录这几家」按家
+ * 名单过滤，安装行会被吞，手动上传里可能一段都没有，分不清是没进
+ * 进程、开关没同步还是按家名单过滤。这里只补一条有界的关键行通道：
+ * 入口心跳、原生栏实测。关键行走 writeAlways，绕过 I 级详细/按家
+ * 过滤，但不绕过用户总开关——接收端 LogReceiver 仍按「记录日志」
+ * 决定落不落盘。心跳行写清进程名、总开关、按家名单是否含
+ * Instagram；10 秒内没实测到原生栏记警告，不许静默。
  */
 final class InstagramLog {
 
@@ -58,7 +51,7 @@ final class InstagramLog {
                 Glass.warn("Instagram:入口已进进程但10秒内没实测到原生底栏"
                         + " 进程=" + Hooks.processName()
                         + " 锚点=TouchInterceptorLinearLayout#tab_bar"
-                        + "（Dock挂载行没来，先查锚点/作用域，不要猜加号）");
+                        + "（Dock挂载行没来，先查锚点/作用域）");
             }
         }, 10000L);
     }

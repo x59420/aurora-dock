@@ -1,14 +1,8 @@
 package com.hoverbar.app.apps.simu;
 
-import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.InsetDrawable;
-import android.graphics.drawable.LayerDrawable;
-import android.graphics.drawable.RippleDrawable;
-import android.graphics.drawable.StateListDrawable;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
@@ -30,9 +24,9 @@ import java.util.WeakHashMap;
  * container 铺底，背景只同步宿主整页纯色、取不到不刷猜测色
  * （0.2.40 日志：涂窗口底色 0xff100e1c 就是那条底色，不再涂）。
  * 0.2.165-0.2.171 压透明整套删除：不再压祖先链/decor/窗口背景，
- * 不再装窗口背景写回钩子，Spec 不再开 pressTransparentBase。
+ * 不再装窗口背景写回钩子。
  * 首页卡片原生位置靠下内边距补 55dp 保持，不单独抬卡片；
- * 采样垫色只垫实测页面纯色，认不到不垫。其它宿主不动。
+ * 不刷色冒充。其它宿主不动。
  */
 public final class SimuBaseColor {
     private SimuBaseColor() {}
@@ -56,8 +50,6 @@ public final class SimuBaseColor {
     public static void onTeardown(View bar) {
         State st = STATES.remove(bar);
         if (st != null) st.generation++;
-        UnifiedDock.setBackdropSuppressedExternal(bar, false);
-        UnifiedDock.setPaintFillExternal(bar, 0);
     }
 
     private static void recheck(View bar, ViewGroup decor, int selected,
@@ -73,7 +65,6 @@ public final class SimuBaseColor {
         try {
             if (st.frames == 1 || st.frames % 30 == 0) {
                 UnifiedDock.reapplyTransparentNavExternal(bar);
-                UnifiedDock.setBackdropSuppressedExternal(bar, false);
             }
             // 旧窗口链：祖先（含 rootView）拉满到 decor。
             Object cur = bar.getParent();
@@ -84,6 +75,8 @@ public final class SimuBaseColor {
                 UnifiedDock.stretchToParentBottomExternal(bar, a);
                 cur = a.getParent();
             }
+            // 旧版预登记整棵底栏子树：切格后宿主才写上的底色同帧吞。
+            if (st.frames == 1) registerBarTree(bar, bar, new int[]{200});
             View container = containerOf(bar);
             if (container != null) {
                 float density = bar.getResources().getDisplayMetrics().density;
@@ -108,11 +101,17 @@ public final class SimuBaseColor {
                         UnifiedDock.paveContentWithPaddingExternal(bar, page, barH, 0);
                     }
                 }
-                if (st.frames == 1 || st.frames % 30 == 0) {
-                    UnifiedDock.setPaintFillExternal(bar, 0);
-                }
             }
         } catch (Throwable ignored) {}
+    }
+
+    private static void registerBarTree(View bar, View v, int[] budget) {
+        if (v == null || budget[0]-- <= 0) return;
+        if (v != bar) UnifiedDock.pressTransparentExternal(bar, v);
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) registerBarTree(bar, g.getChildAt(i), budget);
+        }
     }
 
     private static View containerOf(View bar) {
@@ -181,6 +180,8 @@ public final class SimuBaseColor {
 
     private static void logTruth(View bar, ViewGroup decor, int selected, State st) {
         try {
+            // 旧版预登记整棵底栏子树：切格后宿主才写上的底色同帧吞。
+            if (st.frames == 1) registerBarTree(bar, bar, new int[]{200});
             View container = containerOf(bar);
             View pageRoot = pageRootOf(container);
             float density = bar.getResources().getDisplayMetrics().density;
@@ -210,11 +211,10 @@ public final class SimuBaseColor {
                     + " container背景实测=" + (containerBg == 0 ? "无"
                             : "0x" + Integer.toHexString(containerBg))
                     + " container背景透明=" + fillPainted
-                    + " 采样垫色=不垫(内容铺底)"
                     + " 导航栏=" + (nav == Color.TRANSPARENT ? "透明" : "未透明");
             if (paved && exposed <= 2 && padOk && margin == 0 && fillPainted
                     && nav == Color.TRANSPARENT) {
-                Glass.log("丝目:底色复查通过(老铺底) " + detail);
+                Glass.log("丝目:底色复查实测(老铺底) " + detail);
             } else {
                 Glass.warn("丝目:底色复查没去净(老铺底) " + detail);
             }
