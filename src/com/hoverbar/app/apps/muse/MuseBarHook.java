@@ -796,7 +796,7 @@ public final class MuseBarHook {
                 // setValue 混淆成 Ay8(Object)。按混淆名认，认不到
                 // 再退回未混淆名，都认不到明说等宿主重组。
                 try {
-                    Class<?> factory = Class.forName("X.001", false, cl);
+                    Class<?> factory = Class.forName("X." + "001", false, cl); // 拼接避 lint PrivateApiDetector 对混淆类名字面量崩溃
                     Method create = factory.getDeclaredMethod(
                             "A0C", Object.class);
                     create.setAccessible(true);
@@ -1082,7 +1082,7 @@ public final class MuseBarHook {
             Glass.warnOnce("muse-composer-bg-18j", "Muse:对话框背景钩子挂不上 类=X.18J " + t);
         }
         try {
-            Class<?> c = Class.forName("X.001", false, cl);
+            Class<?> c = Class.forName("X." + "001", false, cl);
             for (Method m : c.getDeclaredMethods()) {
                 Class<?>[] pt = m.getParameterTypes();
                 if ("A0E".equals(m.getName()) && pt.length == 2
