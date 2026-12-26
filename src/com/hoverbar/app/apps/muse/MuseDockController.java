@@ -50,6 +50,12 @@ public final class MuseDockController {
     private static volatile int screenH = 0;
     private static volatile float density = 1f;
 
+    /** Dock 顶边窗口坐标实测（applyGeometry 登记）：对话框底边停它上方4dp。 */
+    private static volatile int dockTopPx = 0;
+    private static volatile int visibleBottomPx = 0;
+    static int dockTopPx() { return dockTopPx; }
+    static int visibleBottomPx() { return visibleBottomPx; }
+
     static int screenW() { return screenW; }
     static int screenH() { return screenH; }
     static float density() { return density; }
@@ -627,7 +633,7 @@ public final class MuseDockController {
                                 + " 宿主背景剥=" + MuseBarHook.hostBgStripped() + "次"
                                 + " 渐变剥=" + MuseBarHook.brushStripped() + "次"
                                 + " 链背景摘=" + MuseBarHook.hostChainStripped() + "个"
-                                + " 对话框背景80%=" + MuseBarHook.composerBg80() + "次"
+                                + " 对话框背景95%=" + MuseBarHook.composerBg95() + "次"
                                 + " 对话框整框抬=" + MuseBarHook.composerRaised() + "次"
                                 + " 导航栏色=" + navColorHex(act)
                                 + " 文字=无（原生没文字）");
@@ -746,6 +752,10 @@ public final class MuseDockController {
             }
 
             int top = bottom - gapPx - pill;
+            // 实测登记：Dock高64dp离可见底8dp，顶边=bottom-72dp（窗口坐标）。
+            // 键盘打开 visible bottom 上移，Dock顶边跟着上移，目标随之走。
+            dockTopPx = top + overlayLoc[1];
+            visibleBottomPx = bottom + overlayLoc[1];
             Rect tabsRect = new Rect(left, top, left + tabsWidth, top + pill);
             int pad = (int) (40f * density);
             Rect region = new Rect(
