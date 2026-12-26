@@ -21,6 +21,8 @@ public final class SimuSpec implements UnifiedDock.Spec {
     @Override public String anchorClass() { return "android.widget.LinearLayout"; }
     @Override public String anchorId() { return "layoutTabs"; }
     @Override public boolean collapseOnHide() { return false; }
+    // 拖动高亮低刷新（只丝目/腾讯先锋/YouTube/Instagram 四家，Muse 不走统一控制器）。
+    @Override public boolean lowRefreshDrag() { return true; }
     // 底色恢复老铺底（2026-12-26 山口定）：不走压透明，内容延伸铺底。
     @Override public String category() { return "社交"; }
     @Override public String shortName() { return "SM"; }

@@ -55,6 +55,10 @@ public interface DockLayer {
 
     void setTabs(String[] labels, Bitmap[] icons, int selected);
 
+    /** 只同步选中格，不重推文字/图标列表（低刷新四家用，避免整条重组抢拖动）。 */
+    default void setSelectedOnly(int selected) {
+    }
+
     /**
      * 高亮（选中 / 拖动跟随）那一格的原生**实心**图标，以及是否要保留原色。
      *

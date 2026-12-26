@@ -71,6 +71,7 @@ public final class IsoDock implements DockLayer {
     private final Method setBackdropSuppressedMethod;
     private final Method setBackdropKeepAliveMethod;
     private final Method setTabsMethod;
+    private final Method setSelectedOnlyMethod;
     private final Method setTabFillsMethod;
     private final Method setTabAvatarsMethod;
     private final Method setTabKeepLineMethod;
@@ -124,6 +125,12 @@ public final class IsoDock implements DockLayer {
         }
         this.setBackdropKeepAliveMethod = keepAlive;
         this.setTabsMethod = iso.getMethod("setTabs", String[].class, Bitmap[].class, int.class);
+        Method selectedOnly = null;
+        try {
+            selectedOnly = iso.getMethod("setSelectedOnly", int.class);
+        } catch (Throwable ignored) {
+        }
+        this.setSelectedOnlyMethod = selectedOnly;
         this.setTabFillsMethod = iso.getMethod("setTabFills", Bitmap[].class, boolean[].class);
         Method avatars = null;
         try {
@@ -472,6 +479,12 @@ public final class IsoDock implements DockLayer {
     @Override
     public void setTabs(String[] labels, Bitmap[] icons, int selected) {
         invoke(setTabsMethod, "setTabs", labels, icons, selected);
+    }
+
+    @Override
+    public void setSelectedOnly(int selected) {
+        if (setSelectedOnlyMethod == null) return;
+        invoke(setSelectedOnlyMethod, "setSelectedOnly", selected);
     }
 
     @Override

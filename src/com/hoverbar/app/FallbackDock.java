@@ -153,6 +153,11 @@ public final class FallbackDock implements DockLayer {
     }
 
     @Override
+    public void setSelectedOnly(int selected) {
+        glass.setSelectedOnly(selected);
+    }
+
+    @Override
     public void setTabAvatars(boolean[] avatars) {
         glass.setTabAvatars(avatars);
     }
@@ -404,6 +409,12 @@ public final class FallbackDock implements DockLayer {
         public void setTabs(String[] labels, Bitmap[] icons, int selected) {
             this.labels = labels == null ? new String[0] : labels;
             this.icons = icons == null ? new Bitmap[0] : icons;
+            this.selected = selected;
+            invalidate();
+        }
+
+        public void setSelectedOnly(int selected) {
+            if (this.selected == selected) return;
             this.selected = selected;
             invalidate();
         }

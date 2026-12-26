@@ -46,6 +46,8 @@ public final class YoutubeSpec implements UnifiedDock.Spec {
     @Override public String anchorClass() { return "com.google.android.libraries.youtube.rendering.ui.pivotbar.PivotBar"; }
     @Override public String anchorId() { return null; }
     @Override public boolean collapseOnHide() { return true; }
+    // 拖动高亮低刷新（只丝目/腾讯先锋/YouTube/Instagram 四家，Muse 不走统一控制器）。
+    @Override public boolean lowRefreshDrag() { return true; }
     /** 首页(0)/Shorts(1)是滑动方向收圆界面；其余格藏栏跟着隐藏。 */
     @Override public int[] collapseTabs() { return new int[]{0, 1}; }
     /** 首页/Shorts 同一套：切 tab 刚进入展开，上滑收圆；首页下滑只认到顶展开。 */

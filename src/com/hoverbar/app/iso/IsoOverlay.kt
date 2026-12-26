@@ -886,6 +886,13 @@ class IsoOverlay private constructor(
         selectedIndex = selected.coerceIn(0, maxOf(0, labelArray.size - 1))
     }
 
+    /** 只同步选中格：不换 labels/icons 列表，拖动/松手动画不被整条重组打断。 */
+    fun setSelectedOnly(selected: Int) {
+        if (disposed || labels.isEmpty()) return
+        val next = selected.coerceIn(0, labels.lastIndex)
+        if (selectedIndex != next) selectedIndex = next
+    }
+
     /**
      * 选中（高亮）那一格的原生实心图标。
      *

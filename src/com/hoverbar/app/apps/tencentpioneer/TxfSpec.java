@@ -23,6 +23,8 @@ public final class TxfSpec implements UnifiedDock.Spec {
     @Override public String anchorClass() { return "com.tencent.gamermm.ui.widget.tablayout.GamerBottomTabLayout"; }
     @Override public String anchorId() { return "home_bottom_tab"; }
     @Override public boolean collapseOnHide() { return false; }
+    // 拖动高亮低刷新（只丝目/腾讯先锋/YouTube/Instagram 四家，Muse 不走统一控制器）。
+    @Override public boolean lowRefreshDrag() { return true; }
     // 底色恢复老铺底（2026-12-26 山口定）：不走压透明，内容延伸铺底。
     @Override public String category() { return "工具"; }
     @Override public String shortName() { return "TXF"; }

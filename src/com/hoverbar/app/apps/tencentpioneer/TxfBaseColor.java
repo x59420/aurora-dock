@@ -1,8 +1,15 @@
 package com.hoverbar.app.apps.tencentpioneer;
 
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
+import android.graphics.drawable.LayerDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.graphics.drawable.StateListDrawable;
+import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
@@ -98,6 +105,10 @@ public final class TxfBaseColor {
                 cur = a.getParent();
             }
             if (pager != null) {
+                // 20:14 真机 Pager 底 2644/2772 差 128px：只归零下边距
+                // 不改高度，Pager 固定高时伸不到屏底。先把 Pager 本身
+                // 拉满父层底（高度 MATCH_PARENT），再铺底补内边距。
+                UnifiedDock.stretchToParentBottomExternal(bar, pager);
                 int color = pageColor(pager, decor, st);
                 // 老铺底：下边距归零伸屏底 + 下内边距补 56dp 保页底原生 + 背景页面底色。
                 UnifiedDock.paveContentWithPaddingExternal(bar, pager, barH, color);
@@ -105,27 +116,115 @@ public final class TxfBaseColor {
         } catch (Throwable ignored) {}
     }
 
-    /** 页面底色只认实测：当前页根纯色 -> Pager 原纯色 -> 根原纯色；认不到不刷。 */
+    /**
+     * 页面底色只认实测。20:14 真机背景来源未认到没刷：页根背景
+     * 不是 ColorDrawable 时旧代码永远认不到，Pager 填充区没涂色
+     * 就是那条底色。逐层拆 drawable、看当前页整宽大层、最后认
+     * 主题 colorBackground；认不到照样不刷猜测色，日志说真话。
+     */
     private static int pageColor(View pager, ViewGroup decor, State st) {
         if (pager instanceof ViewGroup) {
             View page = currentPage((ViewGroup) pager, decor);
-            int c = solidColor(page);
-            if (c != 0) { st.bgSource = "当前页根"; st.bgColor = c; return c; }
+            int c = drawableColor(page);
+            if (c != 0) { st.bgSource = "当前页根背景"; st.bgColor = c; return c; }
+            c = largestSolidIn(page, pager.getWidth());
+            if (c != 0) { st.bgSource = "当前页整宽大层"; st.bgColor = c; return c; }
         }
-        int c = solidColor(pager);
-        if (c != 0 && c != st.bgColor) { st.bgSource = "Pager原背景"; st.bgColor = c; return c; }
+        int c = drawableColor(pager);
+        if (c != 0 && c != st.bgColor) {
+            st.bgSource = "Pager原背景"; st.bgColor = c; return c;
+        }
+        c = themeBackground(pager);
+        if (c != 0) { st.bgSource = "主题colorBackground"; st.bgColor = c; return c; }
         if (st.bgColor != 0) return st.bgColor;
-        st.bgSource = "未认到(不刷猜测色)";
+        st.bgSource = "未认到(填充区没涂色)";
         return 0;
     }
 
-    private static int solidColor(View v) {
+    private static int drawableColor(View v) {
         if (v == null) return 0;
-        Drawable bg = v.getBackground();
-        if (bg instanceof ColorDrawable) {
-            int c = ((ColorDrawable) bg).getColor();
-            if (Color.alpha(c) > 0) return c;
+        int c = drawableColor(v.getBackground());
+        if (c != 0) return c;
+        ColorStateList tint = v.getBackgroundTintList();
+        if (tint != null && Color.alpha(tint.getDefaultColor()) > 0) {
+            return tint.getDefaultColor();
         }
+        return 0;
+    }
+
+    private static int drawableColor(Drawable d) {
+        if (d == null) return 0;
+        if (d instanceof ColorDrawable) {
+            int c = ((ColorDrawable) d).getColor();
+            return Color.alpha(c) > 0 ? c : 0;
+        }
+        if (d instanceof GradientDrawable) {
+            ColorStateList cs = ((GradientDrawable) d).getColor();
+            if (cs != null && Color.alpha(cs.getDefaultColor()) > 0) {
+                return cs.getDefaultColor();
+            }
+            return 0;
+        }
+        if (d instanceof LayerDrawable) {
+            LayerDrawable l = (LayerDrawable) d;
+            for (int i = 0; i < l.getNumberOfLayers(); i++) {
+                int c = drawableColor(l.getDrawable(i));
+                if (c != 0) return c;
+            }
+            return 0;
+        }
+        if (d instanceof InsetDrawable) {
+            return drawableColor(((InsetDrawable) d).getDrawable());
+        }
+        if (d instanceof RippleDrawable) {
+            RippleDrawable r = (RippleDrawable) d;
+            for (int i = 0; i < r.getNumberOfLayers(); i++) {
+                int c = drawableColor(r.getDrawable(i));
+                if (c != 0) return c;
+            }
+            return 0;
+        }
+        if (d instanceof StateListDrawable) {
+            return drawableColor(((StateListDrawable) d).getCurrent());
+        }
+        return 0;
+    }
+
+    private static int largestSolidIn(View root, int width) {
+        if (root == null || width <= 0) return 0;
+        int[] best = new int[2];
+        largestSolidIn(root, width, 0, new int[]{400}, best);
+        return best[1];
+    }
+
+    private static void largestSolidIn(View v, int width, int depth,
+                                       int[] budget, int[] best) {
+        if (v == null || depth > 6 || budget[0]-- <= 0) return;
+        if (v.getVisibility() == View.VISIBLE
+                && v.getWidth() >= width * 0.9f && v.getHeight() >= 200) {
+            int c = drawableColor(v);
+            int area = v.getWidth() * Math.min(v.getHeight(), 4000);
+            if (c != 0 && area > best[0]) { best[0] = area; best[1] = c; }
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                largestSolidIn(g.getChildAt(i), width, depth + 1, budget, best);
+            }
+        }
+    }
+
+    private static int themeBackground(View v) {
+        try {
+            TypedValue tv = new TypedValue();
+            if (v.getContext().getTheme().resolveAttribute(
+                    android.R.attr.colorBackground, tv, true)
+                    && tv.type >= TypedValue.TYPE_FIRST_COLOR_INT
+                    && tv.type <= TypedValue.TYPE_LAST_COLOR_INT
+                    && Color.alpha(tv.data) > 0) {
+                return tv.data;
+            }
+        } catch (Throwable ignored) {}
         return 0;
     }
 
@@ -177,14 +276,22 @@ public final class TxfBaseColor {
             int nav = UnifiedDock.reapplyTransparentNavExternal(bar);
             boolean paved = pagerBottom >= screenH - 2;
             boolean padOk = Math.abs(pad - (int) (56 * density)) <= 2;
+            int pagerBg = drawableColor(pager);
+            boolean fillPainted = st.bgColor != 0 && pagerBg == st.bgColor;
+            View root = bar.getParent() instanceof View
+                    ? (View) bar.getParent() : null;
             String detail = "格=" + selected + " 办法=老铺底"
                     + " Pager底=" + pagerBottom + "/" + screenH
                     + " 页底=" + pageBottom
                     + " Pager下内边距=" + Math.round(pad / density) + "dp(补56保内容原生)"
                     + " 背景来源=" + st.bgSource
                     + " 背景色=" + (st.bgColor == 0 ? "未刷" : "0x" + Integer.toHexString(st.bgColor))
+                    + " Pager背景实测=" + (pagerBg == 0 ? "无"
+                            : "0x" + Integer.toHexString(pagerBg))
+                    + " 填充区涂色=" + fillPainted
+                    + " 根底=" + bottomInDecor(root, decor)
                     + " 导航栏=" + (nav == Color.TRANSPARENT ? "透明" : "未透明");
-            if (paved && padOk && nav == Color.TRANSPARENT) {
+            if (paved && padOk && fillPainted && nav == Color.TRANSPARENT) {
                 Glass.log("腾讯先锋:底色复查通过(老铺底) " + detail);
             } else {
                 Glass.warn("腾讯先锋:底色复查没去净(老铺底) " + detail);

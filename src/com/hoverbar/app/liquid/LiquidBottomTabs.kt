@@ -54,7 +54,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -75,6 +74,7 @@ import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
 import com.kyant.shapes.Capsule
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -317,6 +317,13 @@ fun LiquidBottomTabs(
                 var lastNearest = pressedIndex
                 draggedPx = 0f
                 pendingExternalSelected = -1
+                // 按下必记：20:14 日志四家拖动零记录，分不清触摸没到
+                // Dock 还是到了没触发。按下行先证明手势收到 down，
+                // 后面触发/落点/松手三段再证明拖动全程。
+                onDragLog(
+                    "长按拖动高亮跟手按下 按下格=" + pressedIndex +
+                    " 原选中格=" + startIndex
+                )
                 notifyDragging(true)
                 dampedDragAnimation.press()
                 // 同设置页底栏：按下任意一格，高亮先滑到那一格。
@@ -334,9 +341,13 @@ fun LiquidBottomTabs(
                             break
                         }
                         if (!change.pressed) { cancelled = true; break }
-                        val rawDelta = change.positionChange().x
-                        val delta = if (ltr) rawDelta else -rawDelta
-                        selectionX += delta
+                        // 不累加 positionChange()：格子 clickable 在
+                        // Main pass 消费 move 后，positionChange() 按
+                        // Compose 语义返回 Zero，累加永远到不了
+                        // touchSlop，触发日志和接管都不会发生（20:14
+                        // 日志四家拖动零记录、点格却正常）。直接用手指
+                        // 绝对位置算位移，消费与否都不影响。
+                        selectionX = logicalX(change.position.x)
                         draggedPx = selectionX - downX
                         if (!takenOver) {
                             if (abs(selectionX - downX) < viewConfiguration.touchSlop) {
@@ -350,6 +361,8 @@ fun LiquidBottomTabs(
                                 " 阈值=touchSlop" +
                                 String.format("%.1f", viewConfiguration.touchSlop) + "px"
                             )
+                            lastNearest = indexAt(selectionX)
+                            onDragLog("长按拖动高亮跟手落点格=" + lastNearest)
                         }
                         change.consume()
                         val chipLeft = (logicalX(change.position.x) - grabOffset)
@@ -367,6 +380,14 @@ fun LiquidBottomTabs(
                             onDragLog("长按拖动高亮跟手落点格=" + nearest)
                         }
                     }
+                } catch (e: CancellationException) {
+                    // 手势协程被重组/摘除取消时也要留痕，不许零记录：
+                    // 取消发生在触发前还是触发后，日志直接分清。
+                    onDragLog(
+                        "长按拖动高亮跟手取消恢复 原选中格=" + startIndex +
+                        " 原因=手势协程取消 已触发=" + takenOver
+                    )
+                    throw e
                 } finally {
                     notifyDragging(false)
                     dampedDragAnimation.release()

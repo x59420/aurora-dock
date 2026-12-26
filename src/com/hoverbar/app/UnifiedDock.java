@@ -71,6 +71,13 @@ public final class UnifiedDock {
         default int[] collapseTabs() {
             return collapseTab() >= 0 ? new int[]{collapseTab()} : new int[0];
         }
+        /**
+         * 选中收圆格就收圆，不等原生栏隐藏（Instagram Reels：原生栏
+         * 在 Reels 仍显示，旧判据只在原生栏藏掉时收圆，所以进 Reels
+         * Dock 一直展开）。默认关，其它家仍只按原生栏显隐收圆；
+         * 开了的家点圆可手动展开，离开收圆格恢复展开判定。
+         */
+        default boolean collapseOnSelectedTab() { return false; }
         /** 原生栏本身没文字（YouTube 只有图标）：Dock 不许拿无障碍描述顶文字。 */
         default boolean noLabels() { return false; }
         /** 本家图标覆盖（YouTube 第四格头像）；返回 null 用统一取图。 */
@@ -150,18 +157,20 @@ public final class UnifiedDock {
          */
         default int hideSignalTab() { return -1; }
         /**
-         * 收成圆期间导航栏也压透明（Instagram Reels 点名去底色）；
-         * 默认不压——原生藏栏的二级页导航栏还给宿主。开了的家收圆时
-         * 宿主写回不透明导航栏色也改透明。
-         */
-        default boolean transparentNavOnCollapse() { return false; }
-        /**
          * 底色压透明不动高度（2026-12-26 用户定，逐家开）：开了的家
          * 不靠延伸内容/改高度去底色——内容层不负边距拉到屏底、
          * 原生栏高度不归零（只压背景透明+alpha 0，布局和内容位置
          * 原生），底色层由本家机制逐层压透明。默认关，其它家行为不变。
          */
         default boolean pressTransparentBase() { return false; }
+        /**
+         * 拖动高亮低刷新（只丝目/腾讯先锋/YouTube/Instagram 四家开）：
+         * 图标像素没变复用旧图、数据没变整次不推、按下到松手后一段
+         * 时间冻结刷新、松手只延后补刷一次、不逐帧取选中动画、点格
+         * 目标格确认窗口内不许宿主旧选中把高亮推回。Muse 走自己的
+         * 控制器、本来就少刷新，不进这条；其它宿主默认关、行为不变。
+         */
+        default boolean lowRefreshDrag() { return false; }
         /** 选中格变化后回调（切页复查底色等本家机制）；默认什么都不做。 */
         default void onSelectedChanged(View bar, ViewGroup decor, int selected) {}
         /** Dock 拆除前回调（还原本家改过的层）；默认什么都不做。 */
@@ -215,6 +224,13 @@ public final class UnifiedDock {
         boolean prevScrollSurfaceVisible;
         boolean prevChannelVisible;
         boolean channelFromShorts;
+        // 首页进别人主页页头信号基准（只这一处用）：刚进入时页头
+        // 完全展开，记订阅按钮信号的 id 和屏幕顶边最大值。页头
+        // 还没滑完时列表本身没滚动、第一项仍贴顶，单看列表会
+        // 误报到顶；信号顶边没回到基准就不算顶部。Shorts 别人
+        // 主页和首页本身不走这套，判据不变。
+        int homeChannelSignalId = View.NO_ID;
+        int homeChannelSignalTopBaseline = Integer.MIN_VALUE;
         long shortsTouchAt;
         long homeTopDownStartAt;
         long homeTopWarnedFor;
@@ -225,6 +241,11 @@ public final class UnifiedDock {
         String scrollExpandReason = "刚进入";
         String scrollCollapseReason = "上滑";
         boolean externalHidden;
+        // 选中格收圆（Instagram Reels）记账：上次选中格、点圆手动展开、
+        // 已记日志状态。其它家恒不用。
+        int prevSelectedForTabCollapse = -1;
+        boolean tabCollapseManualExpanded;
+        String tabCollapseLogged = "";
         boolean externalRestoreAnimating;
         int externalRestoreGen;
         boolean panelSignalLogged;
@@ -266,6 +287,17 @@ public final class UnifiedDock {
         Rect lastTabs = new Rect();
         boolean dragging;
         boolean refreshPending;
+        // 低刷新四家记账：上次真推给渲染层的数据，没变就不重推。
+        String[] lastLabels;
+        int[] lastBadges;
+        String[] lastBadgeTexts;
+        int[] lastLabelColors;
+        int lastDark = -1;
+        int lastPushedSelected = -1;
+        long dragFreezeUntilMs;
+        int optimisticSelected = -1;
+        long optimisticUntilMs;
+        long delayedRefreshAtMs;
         String mountFailReason = "";
     }
 
@@ -398,6 +430,51 @@ public final class UnifiedDock {
             }
         }
         return false;
+    }
+
+    /**
+     * 首页别人主页页头信号当前屏幕顶边（只这一处用）：优先认
+     * 基准登记的同一个 id，多个同 id 时取顶边最大（最靠下、
+     * 页头展开得最全）的那个。返回 {顶边, id}，量不到返回 null。
+     */
+    private static int[] homeChannelSignalTop(Holder h) {
+        synchronized (COLLAPSE_SIGNALS) {
+            int[] best = null;
+            for (View v : COLLAPSE_SIGNALS) {
+                if (v == null || !v.isAttachedToWindow() || !v.isShown()
+                        || v.getHeight() <= 0) continue;
+                if (h.homeChannelSignalId != View.NO_ID
+                        && v.getId() != h.homeChannelSignalId) continue;
+                int[] loc = new int[2];
+                v.getLocationOnScreen(loc);
+                if (best == null || loc[1] > best[0]) {
+                    best = new int[]{loc[1], v.getId()};
+                }
+            }
+            return best;
+        }
+    }
+
+    /**
+     * 登记/抬高首页别人主页页头基准：只认最大值。刚进入页头
+     * 完全展开时顶边最靠下；上滑页头收起顶边上移不更新；
+     * 手动展开在半路也不更新，免得基准被半路位置污染。
+     */
+    private static void captureHomeChannelBaseline(Holder h, String phase) {
+        int[] signal = homeChannelSignalTop(h);
+        if (signal == null) return;
+        if (h.homeChannelSignalId == View.NO_ID) {
+            h.homeChannelSignalId = signal[1];
+        }
+        if (signal[0] > h.homeChannelSignalTopBaseline) {
+            int old = h.homeChannelSignalTopBaseline;
+            h.homeChannelSignalTopBaseline = signal[0];
+            Glass.log(spec.label() + ":首页别人主页页头基准 阶段=" + phase
+                    + " 信号顶边=" + signal[0]
+                    + " 基准顶边=" + h.homeChannelSignalTopBaseline
+                    + (old == Integer.MIN_VALUE ? "（首次登记）"
+                            : "（原基准=" + old + "）"));
+        }
     }
 
     /** v 是已登记滑动收圆界面信号或其子层（只往上走 16 层）。 */
@@ -576,6 +653,18 @@ public final class UnifiedDock {
                     if (self instanceof View) {
                         Holder h = holderOfCell((View) self);
                         if (h != null) {
+                            // Reels 收圆不等低刷新延后补刷：原生格子
+                            // setSelected(true) 当帧认选中格并判收圆/恢复。
+                            Object[] args = chain.getArgs().toArray();
+                            if (spec != null && spec.collapseOnSelectedTab()
+                                    && args.length > 0
+                                    && Boolean.TRUE.equals(args[0])) {
+                                int index = h.cells.indexOf(self);
+                                if (index >= 0) {
+                                    h.selected = index;
+                                    syncVisibility(h);
+                                }
+                            }
                             refreshSoon(h);
                             if (spec != null) {
                                 spec.onSelectedChanged(h.bar, h.decor, h.selected);
@@ -651,8 +740,7 @@ public final class UnifiedDock {
                     Object self = chain.getThisObject();
                     if (self instanceof Window) {
                         for (Holder h : HOLDERS.values()) {
-                            if (h != null && h.live && (h.hostVisible || (spec != null
-                                    && spec.transparentNavOnCollapse() && canCollapse(h)))
+                            if (h != null && h.live && h.hostVisible
                                     && h.act != null
                                     && h.act.getWindow() == self) {
                                 Object[] args = chain.getArgs().toArray();
@@ -884,6 +972,10 @@ public final class UnifiedDock {
         Runnable noop = () -> {};
         Runnable onFeedExpand = () -> {
             h.collapsed = false;
+            if (spec != null && spec.collapseOnSelectedTab()
+                    && isScrollCollapseTab(h)) {
+                h.tabCollapseManualExpanded = true;
+            }
             if (spec != null && spec.scrollDirectionCollapse()) {
                 h.scrollCollapsed = false;
                 h.scrollDirectionSeen = true;
@@ -895,6 +987,14 @@ public final class UnifiedDock {
             }
             if (h.layer != null) h.layer.setFeedCollapsed(false);
             showDock(h);
+            if (spec != null && spec.collapseOnSelectedTab()
+                    && isScrollCollapseTab(h)) {
+                h.tabCollapseLogged = "manual-expanded";
+                Glass.log(spec.label() + ":Reels点圆手动展开 Dock=展开"
+                        + " 选中格=" + h.selected
+                        + " 原生栏=" + (measuredHostVisible(h.bar) ? "显示" : "藏")
+                        + " 离开Reels后恢复收圆判定");
+            }
             h.autoCollapseResetReason = "点圆手动展开";
             updateAutoCollapse(h);
         };
@@ -937,7 +1037,27 @@ public final class UnifiedDock {
             // 置顶一次，不在显隐/刷新时反复置顶盖住宿主弹层。
             layer.view().bringToFront();
             layer.setOnDraggingChanged(dragging -> {
-                h.dragging = Boolean.TRUE.equals(dragging);
+                boolean nowDragging = Boolean.TRUE.equals(dragging);
+                if (lowRefresh(h)) {
+                    // 按下瞬间就冻结并作废按下前已排队的刷新；松手回调
+                    // 在切页回调之前先到（LiquidBottomTabs finally 先
+                    // notifyDragging(false) 再 onSelected），所以松手后
+                    // 还要继续冻结一段，补刷延后到高亮动画走完再做，
+                    // 不许松手当帧/下一帧就 setTabs 抢动画。
+                    h.dragging = nowDragging;
+                    h.refreshGen++;
+                    h.delayedRefreshAtMs = 0L;
+                    h.refreshPending = true;
+                    if (nowDragging) {
+                        h.dragFreezeUntilMs = Long.MAX_VALUE;
+                    } else {
+                        h.dragFreezeUntilMs =
+                                SystemClock.uptimeMillis() + LOW_REFRESH_RELEASE_FREEZE_MS;
+                        scheduleDelayedRefresh(h, LOW_REFRESH_RELEASE_FREEZE_MS);
+                    }
+                    return;
+                }
+                h.dragging = nowDragging;
                 if (!h.dragging && h.refreshPending) {
                     h.refreshPending = false;
                     refreshSoon(h);
@@ -1453,8 +1573,7 @@ public final class UnifiedDock {
     public static int reapplyTransparentNavExternal(View bar) {
         Holder h = HOLDERS.get(bar);
         if (h == null || !h.live) return 0;
-        if (!h.hostVisible && !(spec != null
-                && spec.transparentNavOnCollapse() && canCollapse(h))) return 0;
+        if (!h.hostVisible) return 0;
         applyTransparentNav(h);
         Window w = h.act == null ? null : h.act.getWindow();
         return w == null ? 0 : w.getNavigationBarColor();
@@ -1594,7 +1713,7 @@ public final class UnifiedDock {
             String dockBefore = h.layer.view().getVisibility() != View.VISIBLE
                     ? "全藏" : h.collapsed ? "收成圆" : "展开";
             String expandReasonBefore = h.scrollExpandReason;
-            String measured = scrollTopMeasured(h, shortsChannel || homeChannel);
+            String measured = scrollTopMeasured(h, shortsChannel || homeChannel, homeChannel);
             if (measured == null) {
                 Glass.warn(spec.label() + ":" + source
                         + "下滑没实测到列表信号，不能判断是否到顶部，"
@@ -1739,7 +1858,7 @@ public final class UnifiedDock {
             Glass.log(spec.label() + ":首页下滑开始 时刻=" + downStartAt
                     + " 阶段=" + phase + " Dock=收成圆");
         }
-        String measured = scrollTopMeasured(h, false);
+        String measured = scrollTopMeasured(h, false, false);
         if (measured == null) {
             if (h.homeTopWarnedFor != downStartAt) {
                 h.homeTopWarnedFor = downStartAt;
@@ -1796,7 +1915,7 @@ public final class UnifiedDock {
         if ((!home && !shortsChannel && !homeChannel) || noCollapseSignalVisible()
                 || hideSignalVisible() || h.externalHidden) return false;
         String source = scrollSource(h, surface, channel);
-        String measured = scrollTopMeasured(h, shortsChannel || homeChannel);
+        String measured = scrollTopMeasured(h, shortsChannel || homeChannel, homeChannel);
         if (measured == null) {
             Glass.warn(spec.label() + ":" + source
                     + "到顶复查没实测到列表信号，不能判断是否到顶部，"
@@ -1828,13 +1947,18 @@ public final class UnifiedDock {
     /**
      * 实测列表是否到顶。首页本身只认能不能再往上滚，判据不变
      * （山口 2026-12-26：首页就是这样的没问题，只是返回到顶部
-     * 慢一拍，时机已在 0.2.168 改）。别人主页不分来源同方式：
-     * 首页进别人主页与 Shorts 进别人主页都严格实测结果列表
+     * 慢一拍，时机已在 0.2.168 改）。别人主页严格实测结果列表
      * 第一项位置为 0、顶边贴住列表顶边且不能再往上滚；
-     * 初始位置严格认顶部、页头初始基准和顶栏小频道名那套
-     * 已按山口确认删除。第一项证据量不到记警告并按没到顶。
+     * 首页进别人主页另加一道页头门槛（2026-12-26 真机：上滑
+     * 收圆后立马自动展开，滑过横幅/头像/标题/订阅才不展开）：
+     * 页头还没滑完时滚动先被页头吃掉，列表本身没动、第一项
+     * 仍贴顶，单看列表误报到顶，抬手复查就把圆展开。首页
+     * 别人主页必须页头信号顶边回到刚进入的基准才算顶部；
+     * Shorts 别人主页已确认达到要求，不加这道门槛、判据不变。
+     * 第一项或页头基准证据量不到记警告并按没到顶。
      */
-    private static String scrollTopMeasured(Holder h, boolean channel) {
+    private static String scrollTopMeasured(Holder h, boolean channel,
+            boolean homeChannel) {
         synchronized (SCROLL_TOP_SIGNALS) {
             View best = null;
             int bestDepth = -1;
@@ -1911,19 +2035,42 @@ public final class UnifiedDock {
             int topGap = firstTop - expectTop;
             boolean listStrict = !canUp && firstPos == 0
                     && Math.abs(topGap) <= 2;
-            boolean strictTop = listStrict;
+            // 首页别人主页页头门槛：信号顶边回到刚进入基准才算
+            // 页头完全展开。基准/当前信号量不到按没到顶，不假报。
+            String headerInfo = "";
+            boolean headerTop = true;
+            if (homeChannel) {
+                int[] signal = homeChannelSignalTop(h);
+                int baseline = h.homeChannelSignalTopBaseline;
+                if (signal == null || baseline == Integer.MIN_VALUE) {
+                    headerTop = false;
+                    headerInfo = " 页头信号顶边=" + (signal == null ? "无" : signal[0])
+                            + " 页头基准顶边="
+                            + (baseline == Integer.MIN_VALUE ? "无" : baseline)
+                            + " 页头回基准=false";
+                } else {
+                    int headerGap = baseline - signal[0];
+                    headerTop = headerGap <= 2;
+                    headerInfo = " 页头信号顶边=" + signal[0]
+                            + " 页头基准顶边=" + baseline
+                            + " 页头差=" + headerGap + "px"
+                            + " 页头回基准=" + headerTop;
+                }
+            }
+            boolean strictTop = listStrict && headerTop;
             if (!canUp && !strictTop) {
                 Glass.warn(spec.label() + ":别人主页不能上滚但严格顶部不成立，"
                         + "按没到顶处理 " + base
                         + " 第一项位置=" + firstPos + " 第一项顶边=" + firstTop
                         + " 期望顶边=" + expectTop + " 顶边差=" + topGap + "px"
+                        + headerInfo
                        );
             }
             return base + " 第一项位置=" + firstPos
                     + " 第一项顶边=" + firstTop
                     + " 期望顶边=" + expectTop
                     + " 顶边差=" + topGap + "px"
-                   
+                    + headerInfo
                     + " 到顶=" + strictTop;
         }
     }
@@ -2160,9 +2307,6 @@ public final class UnifiedDock {
 
     private static void collapseDock(Holder h) {
         h.collapsed = true;
-        if (spec != null && spec.transparentNavOnCollapse()) {
-            applyTransparentNav(h);
-        }
         showDock(h);
         applyGeometry(h);
         h.layer.setFeedCollapsed(true);
@@ -2337,11 +2481,26 @@ public final class UnifiedDock {
                                             + "手动展开后下滑再收" : ""));
                     h.shortsTouchAt = 0L;
                     resetScrollCollapse(h, true);
+                    // 首页别人主页刚进入页头完全展开：清旧基准后
+                    // 登记页头信号顶边，后面到顶判定认它回没回基准。
+                    h.homeChannelSignalId = View.NO_ID;
+                    h.homeChannelSignalTopBaseline = Integer.MIN_VALUE;
+                    if (homeChannel) {
+                        captureHomeChannelBaseline(h, "刚进入");
+                    }
                 } else {
                     h.channelFromShorts = false;
                     h.shortsTouchAt = 0L;
+                    h.homeChannelSignalId = View.NO_ID;
+                    h.homeChannelSignalTopBaseline = Integer.MIN_VALUE;
                     resetScrollCollapse(h, false);
                 }
+            }
+            // 首页别人主页在场期间页头基准只抬不降：进入动画落定
+            // 后顶边更靠下就更新到真基准；上滑收起顶边上移不更新。
+            if (channel && !surface && !h.channelFromShorts
+                    && h.selected == 0) {
+                captureHomeChannelBaseline(h, "在场复查");
             }
             // 首页/别人主页方向状态和原生栏对账：上滑后原生栏藏掉记一笔，
             // 原生栏再回来（下滑/回顶）就清方向状态，后面继续跟原生走。
@@ -2366,6 +2525,7 @@ public final class UnifiedDock {
         if (h.externalHidden) {
             // 本家机制要求全藏（如 Instagram Reels 文案展开）：Dock 和挡板
             // 都藏，收圆状态不动，解除后走下面正常显隐回来。
+            h.tabCollapseLogged = "";
             h.layer.view().setVisibility(View.GONE);
             if (h.shield != null) h.shield.setVisibility(View.GONE);
             return;
@@ -2375,6 +2535,7 @@ public final class UnifiedDock {
                         || h.selected == spec.hideSignalTab())) {
             // 隐藏信号开着（YouTube 搜索/Shorts 评论层）：Dock 全藏（不收圆），
             // 滑动收圆状态保留，关掉恢复打开前的圆或展开。评论面板走下面分支。
+            h.tabCollapseLogged = "";
             fullHideDock(h);
             logVisibilityState(h, "全藏(隐藏信号)", surface, panelOpen);
             return;
@@ -2434,6 +2595,44 @@ public final class UnifiedDock {
             }
             return;
         }
+        if (spec != null && spec.collapseOnSelectedTab()) {
+            boolean onTab = isScrollCollapseTab(h);
+            boolean wasOnTab = false;
+            for (int t : spec.collapseTabs()) {
+                if (h.prevSelectedForTabCollapse == t) wasOnTab = true;
+            }
+            if (onTab && !wasOnTab) {
+                // 刚进 Reels：清掉上次点圆手动展开，进来就收圆。
+                h.tabCollapseManualExpanded = false;
+            }
+            h.prevSelectedForTabCollapse = h.selected;
+            if (onTab) {
+                if (h.hostVisible && h.tabCollapseManualExpanded) {
+                    expandDock(h);
+                    logTabCollapse(h, "manual-expanded",
+                            "Reels点圆手动展开保持展开");
+                } else {
+                    if (!h.hostVisible) h.tabCollapseManualExpanded = false;
+                    collapseDock(h);
+                    logTabCollapse(h, "collapsed",
+                            "进Reels Dock收成圆");
+                }
+                return;
+            }
+            h.tabCollapseManualExpanded = false;
+            if (wasOnTab) {
+                // 离开 Reels：原生栏在就展开恢复，藏着就跟原生全藏。
+                if (h.hostVisible) {
+                    expandDock(h);
+                    logTabCollapse(h, "expanded", "离开Reels Dock恢复展开");
+                } else {
+                    fullHideDock(h);
+                    restoreNavOnly(h);
+                    logTabCollapse(h, "hidden", "离开Reels Dock跟原生全藏");
+                }
+                return;
+            }
+        }
         if (h.hostVisible) {
             expandDock(h);
             logVisibilityState(h, "显示", surface, panelOpen);
@@ -2466,6 +2665,17 @@ public final class UnifiedDock {
         return collapseSignalVisible();
     }
 
+    /** 选中格收圆日志只记状态变化，记实测选中格/原生栏/Dock 后状态。 */
+    private static void logTabCollapse(Holder h, String state, String what) {
+        if (state.equals(h.tabCollapseLogged)) return;
+        h.tabCollapseLogged = state;
+        Glass.log(spec.label() + ":" + what
+                + " Dock=" + (h.collapsed ? "收成圆" : "展开")
+                + " 选中格=" + h.selected
+                + " 原生栏=" + (h.hostVisible ? "显示" : "藏")
+                + " 手动展开=" + h.tabCollapseManualExpanded);
+    }
+
     // ------------------------------------------------------------------ 点击
 
     /** 点 Dock = 点原生格子，宿主自己切页/播选中动画；随后有界逐帧刷新图标两态。 */
@@ -2475,6 +2685,11 @@ public final class UnifiedDock {
             if (index < 0 || index >= cells.size()) return;
             View cell = cells.get(index);
             if (cell == null) return;
+            if (lowRefresh(h)) {
+                // 先记目标格再转发原生点击：宿主切页中间态报回旧选中时，
+                // 确认窗口内不许把高亮推回旧格（同 Muse 点格确认窗口）。
+                noteOptimisticSelected(h, index);
+            }
             boolean ok = false;
             try { ok = cell.performClick(); } catch (Throwable ignored) {}
             if (!ok) {
@@ -2499,8 +2714,18 @@ public final class UnifiedDock {
                 // 正常点 tab 切换：新界面 Dock 先展开，不直接收圆。
                 resetScrollCollapse(h, true);
                 syncVisibility(h);
+            } else if (spec != null && spec.collapseOnSelectedTab()) {
+                // 点进/离开 Reels 当帧判收圆/恢复，不等延后刷新。
+                syncVisibility(h);
             }
-            refreshFrames(h, 36);
+            if (lowRefresh(h)) {
+                // 不逐帧取选中动画：松手/点格后只延后补刷一次，
+                // 取宿主选中动画落定后的最终图标两态。
+                h.refreshPending = true;
+                scheduleDelayedRefresh(h, LOW_REFRESH_RELEASE_FREEZE_MS);
+            } else {
+                refreshFrames(h, 36);
+            }
             if (spec != null) spec.onSelectedChanged(h.bar, h.decor, index);
         } catch (Throwable t) {
             Glass.warnOnce("unified-tap-" + spec.pkg(),
@@ -2510,8 +2735,64 @@ public final class UnifiedDock {
 
     // ------------------------------------------------------------------ 刷新
 
+    // 低刷新四家：松手后冻结补刷的毫秒数（高亮弹簧动画走完再补刷一次）。
+    private static final long LOW_REFRESH_RELEASE_FREEZE_MS = 520L;
+    // 低刷新四家：点格目标确认窗口，窗口内宿主旧选中不许推回高亮。
+    private static final long LOW_REFRESH_OPTIMISTIC_MS = 900L;
+
+    private static boolean lowRefresh(Holder h) {
+        return spec != null && spec.lowRefreshDrag();
+    }
+
+    private static boolean refreshFrozen(Holder h) {
+        return h.dragging
+                || SystemClock.uptimeMillis() < h.dragFreezeUntilMs;
+    }
+
+    private static void noteOptimisticSelected(Holder h, int index) {
+        h.optimisticSelected = index;
+        h.optimisticUntilMs =
+                SystemClock.uptimeMillis() + LOW_REFRESH_OPTIMISTIC_MS;
+        h.selected = index;
+    }
+
+    /** 低刷新四家延后补刷：只排一次，新的排队作废旧的。 */
+    private static void scheduleDelayedRefresh(Holder h, long delayMs) {
+        if (!h.live || h.layer == null) return;
+        long now = SystemClock.uptimeMillis();
+        long wait = Math.max(delayMs, h.dragFreezeUntilMs == Long.MAX_VALUE
+                ? delayMs : h.dragFreezeUntilMs - now);
+        if (wait < 0L) wait = 0L;
+        long targetAt = now + wait;
+        // 冻结期内宿主钩子连环触发只保留最晚那一次补刷，
+        // 不连环 postDelayed 堆主线程。
+        if (h.delayedRefreshAtMs >= targetAt - 20L
+                && h.delayedRefreshAtMs > now) return;
+        h.delayedRefreshAtMs = targetAt;
+        int gen = ++h.refreshGen;
+        h.layer.view().postDelayed(() -> {
+            if (!h.live || gen != h.refreshGen) return;
+            h.delayedRefreshAtMs = 0L;
+            if (h.dragging) {
+                h.refreshPending = true;
+                return;
+            }
+            h.refreshPending = false;
+            refresh(h);
+        }, wait);
+    }
+
     private static void refreshSoon(Holder h) {
         if (!h.live || h.layer == null) return;
+        if (lowRefresh(h) && refreshFrozen(h)) {
+            // 按下/拖动/松手冻结期：只记待补刷，不排下一帧刷新抢手势；
+            // 松手回调会统一延后补刷一次。
+            h.refreshPending = true;
+            if (!h.dragging) {
+                scheduleDelayedRefresh(h, LOW_REFRESH_RELEASE_FREEZE_MS);
+            }
+            return;
+        }
         int gen = ++h.refreshGen;
         h.layer.view().postOnAnimation(() -> {
             if (h.live && gen == h.refreshGen) refresh(h);
@@ -2521,6 +2802,12 @@ public final class UnifiedDock {
     /** 点击后有界逐帧刷新：把原生选中动画的中间帧也取进来，帧数用完就停。 */
     private static void refreshFrames(Holder h, int frames) {
         if (!h.live || h.layer == null || frames <= 0) return;
+        if (lowRefresh(h)) {
+            // 低刷新四家不逐帧推选中动画中间帧，只延后补刷最终态一次。
+            h.refreshPending = true;
+            scheduleDelayedRefresh(h, LOW_REFRESH_RELEASE_FREEZE_MS);
+            return;
+        }
         h.layer.view().postOnAnimation(() -> {
             if (!h.live) return;
             refresh(h);
@@ -2539,6 +2826,12 @@ public final class UnifiedDock {
         // 拖动结束由拖动回调补刷一次，选中/角标不丢。
         if (h.dragging) {
             h.refreshPending = true;
+            return;
+        }
+        if (lowRefresh(h) && refreshFrozen(h)) {
+            // 松手后冻结期内的刷新一律延后，不抢高亮落点动画。
+            h.refreshPending = true;
+            scheduleDelayedRefresh(h, LOW_REFRESH_RELEASE_FREEZE_MS);
             return;
         }
         try {
@@ -2562,6 +2855,21 @@ public final class UnifiedDock {
                 }
             }
             if (selected < 0 || selected >= cells.size()) selected = 0;
+            if (lowRefresh(h) && h.optimisticSelected >= 0
+                    && h.optimisticSelected < cells.size()
+                    && SystemClock.uptimeMillis() < h.optimisticUntilMs
+                    && selected != h.optimisticSelected) {
+                // 点格确认窗口内宿主报回旧选中：不推回高亮，窗口过后
+                // 再补刷一次按宿主实测对账（真没切页也能恢复）。
+                Glass.log(spec.label() + ":低刷新确认窗口内忽略旧选中 格="
+                        + (selected + 1) + " 目标格="
+                        + (h.optimisticSelected + 1));
+                selected = h.optimisticSelected;
+                long wait = h.optimisticUntilMs
+                        - SystemClock.uptimeMillis() + 30L;
+                h.refreshPending = true;
+                scheduleDelayedRefresh(h, Math.max(wait, 30L));
+            }
             boolean selectedChanged = selected != h.selected;
             h.selected = selected;
             if (selectedChanged && spec != null
@@ -2569,6 +2877,10 @@ public final class UnifiedDock {
                 // 原生选中格变了（切 tab）：新界面 Dock 先展开，
                 // 上滑才收圆，不许一进 Shorts 就直接收圆。
                 resetScrollCollapse(h, true);
+                syncVisibility(h);
+            } else if (selectedChanged && spec != null
+                    && spec.collapseOnSelectedTab()) {
+                // 原生选中格变了（滑进/离开 Reels）：当帧判收圆/恢复。
                 syncVisibility(h);
             }
             int[] labelColors = spec != null ? spec.labelColors(bar, cells, selected) : null;
@@ -2599,6 +2911,11 @@ public final class UnifiedDock {
                         .append(':').append(icons[i] == null ? 0
                                 : System.identityHashCode(icons[i]));
             }
+            if (lowRefresh(h)) {
+                pushLowRefresh(h, labels, icons, badges, badgeTexts,
+                        keepColor, labelColors, selected);
+                return;
+            }
             // 图标位图每帧新画，签名只比文字/角标/选中/格数；图标本身靠
             // setSelected/setText/setImage 钩子和点击逐帧刷新驱动，不靠签名拦。
             String s = sig.toString();
@@ -2628,6 +2945,76 @@ public final class UnifiedDock {
         }
     }
 
+    /**
+     * 低刷新四家推送：图标像素没变复用旧图对象，文字/角标/图标/
+     * 文字色/深浅都没变就整次不推（旧路签名含新图身份、每帧新图
+     * 永远判变，没变也 setTabs 重组，是四家拖不动的差别之一）；
+     * 只有选中变时只同步选中格，不重推整条列表。
+     */
+    private static void pushLowRefresh(Holder h, String[] labels,
+            Bitmap[] icons, int[] badges, String[] badgeTexts,
+            boolean[] keepColor, int[] labelColors, int selected) {
+        boolean iconsChanged = h.lastIcons == null
+                || h.lastIcons.length != icons.length;
+        for (int i = 0; i < icons.length; i++) {
+            Bitmap old = h.lastIcons != null && i < h.lastIcons.length
+                    ? h.lastIcons[i] : null;
+            if (old == null && icons[i] == null) continue;
+            if (old != null && icons[i] != null && sameBitmap(old, icons[i])) {
+                icons[i] = old;
+            } else {
+                iconsChanged = true;
+            }
+        }
+        boolean dark = (h.act.getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        int darkValue = dark ? 1 : 0;
+        boolean dataChanged = !h.layer.hasDrawn() || iconsChanged
+                || !java.util.Arrays.equals(labels, h.lastLabels)
+                || !java.util.Arrays.equals(badges, h.lastBadges)
+                || !java.util.Arrays.equals(badgeTexts, h.lastBadgeTexts)
+                || !java.util.Arrays.equals(labelColors, h.lastLabelColors)
+                || darkValue != h.lastDark;
+        boolean selectedChanged = selected != h.lastPushedSelected;
+        h.lastIcons = icons;
+        if (!dataChanged && !selectedChanged) {
+            Glass.warnOnce("low-refresh-skip-" + spec.pkg(),
+                    spec.label() + ":低刷新数据没变不推Dock"
+                            + "（图标复用旧图，拖动不被重组打断）");
+            return;
+        }
+        if (!dataChanged) {
+            h.layer.setSelectedOnly(selected);
+            h.lastPushedSelected = selected;
+            return;
+        }
+        h.layer.setTabs(labels, icons, selected);
+        pushLabelColors(h, labelColors);
+        h.layer.setTabFills(icons, keepColor);
+        h.layer.setTabKeepLineColors(keepColor);
+        h.layer.setBadges(badges);
+        h.layer.setBadgeTexts(badgeTexts);
+        if (darkValue != h.lastDark) {
+            h.layer.setAppearance(false, dark ? 2 : 1);
+        }
+        applyGeometry(h);
+        h.lastLabels = labels.clone();
+        h.lastBadges = badges.clone();
+        h.lastBadgeTexts = badgeTexts.clone();
+        h.lastLabelColors = labelColors == null ? null : labelColors.clone();
+        h.lastDark = darkValue;
+        h.lastPushedSelected = selected;
+    }
+
+    private static boolean sameBitmap(Bitmap a, Bitmap b) {
+        try {
+            return !a.isRecycled() && !b.isRecycled() && a.sameAs(b);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     /** 本家原生文字两态色推给渲染层；没推的家（null）一个字不动。 */
     private static void pushLabelColors(Holder h, int[] labelColors) {
         if (labelColors == null || labelColors.length < 2) return;
@@ -2642,7 +3029,11 @@ public final class UnifiedDock {
     public static void selectedChangedExternal(View bar, int index) {
         Holder h = HOLDERS.get(bar);
         if (h == null || !h.live) return;
-        if (index >= 0) h.selected = index;
+        if (index >= 0) {
+            if (lowRefresh(h)) noteOptimisticSelected(h, index);
+            else h.selected = index;
+        }
+        // 低刷新四家 refreshFrames 内部改延后补刷一次，不逐帧推。
         refreshFrames(h, 36);
         if (spec != null) spec.onSelectedChanged(h.bar, h.decor, h.selected);
     }

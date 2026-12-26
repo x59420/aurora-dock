@@ -147,6 +147,7 @@ public final class MuseBarHook {
     private static volatile String composerAlignSeen = "";
     private static volatile int composerPendingBottom = -1;
     private static volatile int composerStableSamples = 0;
+    private static volatile long composerLastSampleMs = 0L;
 
     private static volatile boolean installed = false;
     private static volatile int hooked = 0;
@@ -1188,6 +1189,8 @@ public final class MuseBarHook {
             java.util.Collections.synchronizedSet(
                     java.util.Collections.newSetFromMap(
                             new java.util.WeakHashMap<Object, Boolean>()));
+    /** 当前页面内容层实测纯色（Compose Color long），整页底色层对齐用。 */
+    private static volatile long LAST_PAGE_COLOR;
     private static final java.util.Map<Object, Object> NODE_ORIG_BRUSH =
             java.util.Collections.synchronizedMap(
                     new java.util.WeakHashMap<Object, Object>());
@@ -1332,6 +1335,62 @@ public final class MuseBarHook {
                 + " brush=" + (brush == null ? "无"
                         : brush.getClass().getName());
         if (!bandHeight) {
+            // 20:14 真机：渐变带压透明复查通过，画面还有一层底色。
+            // 日志里整页层 #FF050505 铺满 0-2772，内容层只到
+            // 2512/2577，2512 以下那条就是整页层露出来的底色，
+            // 不是渐变带。整页层不能压透明（压了整页背景没了、
+            // 露窗口），真层处理是把整页层刷成当前页面实测色，
+            // 底条和页面同色。页面色从内容层节点实测：整宽贴顶、
+            // 高度大半屏、底边停在 Dock 带上方那层的不透明纯色。
+            if (brush == null && color instanceof Long
+                    && (((Long) color).longValue() & 0x3FL) == 0L
+                    && (((Long) color).longValue() >>> 56) == 0xFFL
+                    && rect.top <= 4f * density
+                    && rect.height() >= screenH * 0.5f) {
+                long c = ((Long) color).longValue();
+                if (rect.bottom >= screenH - 2) {
+                    long page = LAST_PAGE_COLOR;
+                    if (page != 0L && page != c) {
+                        if (setFieldOf(node, "A01", Long.valueOf(page))) {
+                            if (BOTTOM_BASE_SEEN.add(
+                                    "fullpage-recolor|" + desc + "|" + page)) {
+                                Glass.log("Muse:整页底色层已刷页面色"
+                                        + "（真层：内容以下那条） " + desc
+                                        + " 页面色=" + colorDesc(
+                                                Long.valueOf(page)));
+                            }
+                            MuseDockController.requestHostRedraw();
+                        } else {
+                            Glass.warnOnce("muse-fullpage-setfail",
+                                    "Muse:整页底色层字段写不进去 底色还在 "
+                                            + desc);
+                        }
+                    } else if (page == c) {
+                        if (BOTTOM_BASE_SEEN.add(
+                                "fullpage-verified|" + desc)) {
+                            Glass.log("Muse:整页底色层复查通过"
+                                    + "（与页面同色，内容以下无异色条） "
+                                    + desc);
+                        }
+                    } else if (BOTTOM_BASE_SEEN.add(
+                            "fullpage-nopage|" + desc)) {
+                        Glass.warn("Muse:整页底色层在但页面色还没实测到"
+                                + "，底条颜色未对齐 " + desc);
+                    }
+                    return true;
+                }
+                if (rect.bottom >= screenH - 140f * density
+                        && rect.bottom <= screenH - 20f * density) {
+                    if (LAST_PAGE_COLOR != c) {
+                        LAST_PAGE_COLOR = c;
+                        Glass.log("Muse:页面色实测=" + colorDesc(
+                                Long.valueOf(c)) + " 内容层矩形="
+                                + rect.left + "," + rect.top + "-"
+                                + rect.right + "," + rect.bottom);
+                    }
+                    return true;
+                }
+            }
             if (BOTTOM_BASE_SEEN.add("skip|" + desc)) {
                 Glass.log("Muse:底部底色候选未压（高度不是底色带量级，"
                         + "整页层不乱压） " + desc);
@@ -1582,36 +1641,61 @@ public final class MuseBarHook {
         composerAlignScheduled = false;
         try {
             int measured = -1;
+            int candidateCount = 0;
+            int candidateMin = Integer.MAX_VALUE;
             synchronized (COMPOSER_CANDIDATES) {
                 for (Integer b : COMPOSER_CANDIDATES) {
+                    candidateCount++;
                     if (b.intValue() > measured) measured = b.intValue();
+                    if (b.intValue() < candidateMin) candidateMin = b.intValue();
                 }
                 COMPOSER_CANDIDATES.clear();
             }
-            if (measured < 0) {
-                // 没有新帧：用上一帧待确认的底边当第二样本，
-                // 画面静止本身就是稳定证据。
-                measured = composerPendingBottom;
-                if (measured < 0) return;
-            }
-            // 19:22 真机日志纠偏来回 71/65px 没复查通过：第一次
-            // 量到的是进场动画中间位置（底边还在动），直接纠偏
-            // 过头，回来再纠。底边连续两样本差<=2px 才算停稳，
-            // 没停稳只记待确认、90ms 后再量，不执行纠偏。
-            if (composerPendingBottom < 0
-                    || Math.abs(measured - composerPendingBottom) > 2) {
+            long nowMs = android.os.SystemClock.uptimeMillis();
+            String stableHow;
+            if (measured >= 0) {
+                // 20:14 真机日志纠偏仍来回 71/65px 没复查通过：
+                // 旧停稳门控在没有新帧时拿待确认底边自己当第二
+                // 样本，差恒为 0 自证停稳，进场动画第一帧就纠偏
+                // 过头。停稳只认两个独立绘制样本底边差<=2px；
+                // 样本还在变就只更新待确认，不执行纠偏。
+                if (composerPendingBottom < 0
+                        || Math.abs(measured - composerPendingBottom) > 2) {
+                    composerPendingBottom = measured;
+                    composerStableSamples = 1;
+                    composerLastSampleMs = nowMs;
+                    composerAlignScheduled = true;
+                    new android.os.Handler(android.os.Looper.getMainLooper())
+                            .postDelayed(new Runnable() {
+                                @Override public void run() {
+                                    alignComposer();
+                                }
+                            }, 90L);
+                    return;
+                }
+                composerStableSamples++;
                 composerPendingBottom = measured;
-                composerStableSamples = 1;
-                composerAlignScheduled = true;
-                new android.os.Handler(android.os.Looper.getMainLooper())
-                        .postDelayed(new Runnable() {
-                            @Override public void run() {
-                                alignComposer();
-                            }
-                        }, 90L);
-                return;
+                composerLastSampleMs = nowMs;
+                stableHow = "独立样本x" + composerStableSamples;
+            } else {
+                // 没有新帧不许自证：等静默满 350ms（进场动画期间
+                // 新帧会不断进来更新待确认，静默不满不纠偏）；
+                // 静默满了才说明底边不再动，按待确认底边纠偏。
+                if (composerPendingBottom < 0) return;
+                long quietMs = nowMs - composerLastSampleMs;
+                if (quietMs < 350L) {
+                    composerAlignScheduled = true;
+                    new android.os.Handler(android.os.Looper.getMainLooper())
+                            .postDelayed(new Runnable() {
+                                @Override public void run() {
+                                    alignComposer();
+                                }
+                            }, 350L - quietMs);
+                    return;
+                }
+                measured = composerPendingBottom;
+                stableHow = "静默" + quietMs + "ms";
             }
-            composerStableSamples++;
             int dockTop = MuseDockController.dockTopPx();
             float density = MuseDockController.density();
             int screenH = MuseDockController.screenH();
@@ -1628,10 +1712,16 @@ public final class MuseBarHook {
             String desc = "对话框底边实测=" + measured + "px Dock顶边实测="
                     + dockTop + "px 目标底边=" + target + "px（Dock上方4dp）"
                     + " 差=" + deltaPx + "px offset=" + composerOffsetDp + "dp"
-                    + " 键盘=" + (keyboard ? "开" : "关");
+                    + " 键盘=" + (keyboard ? "开" : "关")
+                    + " 停稳=" + stableHow
+                    + " 候选=" + candidateCount + "个"
+                    + (candidateCount > 1
+                            ? " 候选底边范围=" + candidateMin + "~" + measured + "px"
+                            : "");
             if (Math.abs(deltaPx) <= 1) {
                 composerPendingBottom = -1;
                 composerStableSamples = 0;
+                composerLastSampleMs = 0L;
                 if (!desc.equals(composerAlignSeen)) {
                     composerAlignSeen = desc;
                     Glass.log("Muse:对话框底边复查通过（正好停Dock顶边上方4dp） " + desc);
@@ -1648,6 +1738,7 @@ public final class MuseBarHook {
             composerAlignSeen = "";
             composerPendingBottom = -1;
             composerStableSamples = 0;
+            composerLastSampleMs = 0L;
             writeComposerOffset(next);
         } catch (Throwable t) {
             Glass.warnOnce("muse-composer-align", "Muse:对话框底边纠偏失败 " + t);

@@ -14,14 +14,16 @@ import com.hoverbar.app.Hooks;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;
-import java.util.Arrays;
 import java.util.List;
 
 /**
  * Instagram 首页/个人页创建菜单 Dock 全藏，只用精确钩子。
  *
  * 官方包 460.0.0.45.74 已核实：创建菜单本体是
- * UniversalCreationMenuFragment（混淆类 X.0VT1，原始名标注可核对），
+ * UniversalCreationMenuFragment（混淆类 X.0VT1，原始名在静态字段
+ * __redex_internal_original_name 里，jadx 核对；不是注解，旧代码
+ * 查注解永远查不到，本体钩子一直没挂上，20:14 日志加号钩子
+ * 一行没记、首页/我的左上角+进去 Dock 不藏就是这个断点），
  * 装进 com.instagram.igds.components.bottomsheet.BottomSheetFragment
  * 呈现。这里只钩这两个 Fragment 的生命周期：BottomSheetFragment
  * 命中后只认子 Fragment 本身是 UniversalCreationMenuFragment；
@@ -73,6 +75,7 @@ final class InstagramPlus {
     private static String restoreWhy = "";
     private static String evidenceDesc = "";
     private static Class<?> bottomSheetClass;
+    private static Class<?> creationMenuClass;
     private static WeakReference<Object> menuFragmentRef;
     private static boolean hookConfirmed;
     private static boolean hookDestroyed = true;
@@ -118,19 +121,37 @@ final class InstagramPlus {
                 new Class<?>[0], false);
         any |= hookLifecycle(bottomSheetClass, "onDestroyView",
                 new Class<?>[0], false);
+        // 子 Fragment 可能在 onViewCreated 之后才装进来，onResume
+        // 再认一次身份（仍是同一精确钩子，不扫页面）。
+        any |= hookLifecycle(bottomSheetClass, "onResume",
+                new Class<?>[0], false);
         return any;
+    }
+
+    /** 原始名实测：读 __redex_internal_original_name 静态字段。 */
+    private static String originalNameOf(Class<?> cls) {
+        try {
+            java.lang.reflect.Field f =
+                    cls.getDeclaredField("__redex_internal_original_name");
+            f.setAccessible(true);
+            Object v = f.get(null);
+            return v instanceof String ? (String) v : null;
+        } catch (Throwable t) {
+            return null;
+        }
     }
 
     private static boolean installCreationMenuHook(ClassLoader cl) {
         try {
             Class<?> aux = cl.loadClass("X.0VT1");
-            String ann = Arrays.toString(aux.getAnnotations());
-            if (!ann.contains("UniversalCreationMenuFragment")) {
-                Glass.log("Instagram:加号创建菜单本体钩子未用"
-                        + "（X.0VT1原始名标注核对不到，只靠BottomSheet"
-                        + "子Fragment身份钩子）");
+            String orig = originalNameOf(aux);
+            if (!"UniversalCreationMenuFragment".equals(orig)) {
+                Glass.warn("Instagram:加号创建菜单本体钩子未用"
+                        + "（X.0VT1原始名字段实测=" + orig
+                        + "，不是UniversalCreationMenuFragment，不冒充）");
                 return false;
             }
+            creationMenuClass = aux;
             boolean any = false;
             any |= hookLifecycle(aux, "onAttach",
                     new Class<?>[]{Context.class}, true);
@@ -144,6 +165,7 @@ final class InstagramPlus {
             any |= hookLifecycle(aux, "onPause", new Class<?>[0], false);
             any |= hookLifecycle(aux, "onDestroyView",
                     new Class<?>[0], false);
+            any |= hookLifecycle(aux, "onResume", new Class<?>[0], false);
             if (any) {
                 Glass.log("Instagram:加号创建菜单本体钩子已挂上"
                         + "（X.0VT1原始名=UniversalCreationMenuFragment）");
@@ -166,9 +188,8 @@ final class InstagramPlus {
                 boolean isBottomSheet = bottomSheetClass != null
                         && self != null && bottomSheetClass.isInstance(self);
                 boolean isCreationMenu = self != null
-                        && "X.0VT1".equals(self.getClass().getName())
-                        && Arrays.toString(self.getClass().getAnnotations())
-                                .contains("UniversalCreationMenuFragment");
+                        && creationMenuClass != null
+                        && self.getClass() == creationMenuClass;
                 if (before && (isBottomSheet || isCreationMenu)) {
                     try { onMenuStage(self, name, isCreationMenu); }
                     catch (Throwable ignored) {}
@@ -180,7 +201,7 @@ final class InstagramPlus {
                     try { onMenuDestroyView(); } catch (Throwable ignored) {}
                 }
                 Object r = chain.proceed(chain.getArgs().toArray());
-                if ("onViewCreated".equals(name)
+                if (("onViewCreated".equals(name) || "onResume".equals(name))
                         && (isBottomSheet || isCreationMenu)) {
                     try { onMenuStage(self, name, isCreationMenu); }
                     catch (Throwable ignored) {}
@@ -210,7 +231,15 @@ final class InstagramPlus {
                     + "UniversalCreationMenuFragment";
         } else {
             identity = childCreationMenuIdentity(fragment);
-            if (identity == null) return;
+            if (identity == null) {
+                // 子 Fragment 还没装进来：钩子触发的延后复认，
+                // 只认子 Fragment 原始名，不扫页面不猜位置。
+                // 首页格0/我的格4 都要藏，其它界面不复认不影响。
+                if (!hidden && (selectedRef == 0 || selectedRef == 4)) {
+                    scheduleChildRecheck(fragment, stage);
+                }
+                return;
+            }
         }
         if (!hidden && selectedRef != 0 && selectedRef != 4) {
             InstagramLog.key("Instagram:创建菜单精确钩子命中但不在首页/个人页"
@@ -243,20 +272,71 @@ final class InstagramPlus {
             for (Object child : (List<?>) list) {
                 if (child == null) continue;
                 String cls = child.getClass().getName();
-                String ann = Arrays.toString(
-                        child.getClass().getAnnotations());
-                if (cls.contains("UniversalCreationMenu")
-                        || ann.contains("UniversalCreationMenuFragment")) {
+                if ("UniversalCreationMenuFragment".equals(
+                        originalNameOf(child.getClass()))) {
                     return "BottomSheet子Fragment原始名="
                             + "UniversalCreationMenuFragment 类=" + cls;
-                }
-                if ("X.0VT1".equals(cls)) {
-                    return "BottomSheet子Fragment=X.0VT1"
-                            + "（官方包核对为UniversalCreationMenuFragment）";
                 }
             }
         } catch (Throwable ignored) {}
         return null;
+    }
+
+    private static final java.util.Set<Object> CHILD_RECHECKED =
+            java.util.Collections.newSetFromMap(
+                    java.util.Collections.synchronizedMap(
+                            new java.util.WeakHashMap<Object, Boolean>()));
+
+    /** BottomSheet 钩子触发后子 Fragment 延后复认（16/60/180ms）。 */
+    private static void scheduleChildRecheck(final Object fragment,
+                                             final String stage) {
+        ViewGroup decor = decorRef;
+        if (decor == null) return;
+        long[] delays = {16L, 60L, 180L};
+        for (long d : delays) {
+            decor.postDelayed(() -> {
+                try {
+                    if (hidden) return;
+                    if (selectedRef != 0 && selectedRef != 4) return;
+                    String identity = childCreationMenuIdentity(fragment);
+                    if (identity != null) {
+                        onMenuStage(fragment, stage + "+子Fragment复认",
+                                false);
+                    } else if (d == 180L && CHILD_RECHECKED.add(fragment)) {
+                        InstagramLog.key("Instagram:加号钩子BottomSheet已触发"
+                                + "但子Fragment不是创建菜单 界面="
+                                + interfaceName(selectedRef)
+                                + " 选中格=" + selectedRef
+                                + " 子Fragment类=" + childClassNames(fragment)
+                                + " 是否触发隐藏=false");
+                    }
+                } catch (Throwable ignored) {}
+            }, d);
+        }
+    }
+
+    private static String childClassNames(Object fragment) {
+        try {
+            Method getChild = fragment.getClass()
+                    .getMethod("getChildFragmentManager");
+            Object fm = getChild.invoke(fragment);
+            if (fm == null) return "(无子管理器)";
+            Object list = fm.getClass().getMethod("getFragments").invoke(fm);
+            if (!(list instanceof List) || ((List<?>) list).isEmpty()) {
+                return "(空)";
+            }
+            StringBuilder sb = new StringBuilder();
+            for (Object child : (List<?>) list) {
+                if (child == null) continue;
+                if (sb.length() > 0) sb.append(",");
+                sb.append(child.getClass().getName());
+                String orig = originalNameOf(child.getClass());
+                if (orig != null) sb.append("(").append(orig).append(")");
+            }
+            return sb.toString();
+        } catch (Throwable t) {
+            return "(读不到 " + t + ")";
+        }
     }
 
     private static void startHide(String stage, String identity) {
@@ -432,6 +512,21 @@ final class InstagramPlus {
 
     private static String creationEvidence() {
         if (cameraHasContent()) return "bottom_sheet_camera_container有内容";
+        // 选选项进创建页实测容器（20:14 日志：gallery_picker_view /
+        // quick_capture_root_container 显示中）。只在菜单已藏后的
+        // 交接对账里认，不当加号触发判据，其它界面+不受影响。
+        String[] creationIds = {"gallery_picker_view",
+                "quick_capture_root_container",
+                "bottom_sheet_camera_container"};
+        for (String id : creationIds) {
+            View v = findByIdName(id);
+            if (v != null && v.isShown() && v.getWidth() > 0
+                    && v.getHeight() > 0
+                    && (!(v instanceof ViewGroup)
+                            || ((ViewGroup) v).getChildCount() > 0)) {
+                return "创建页容器显示中 id=" + id;
+            }
+        }
         Activity cur = currentActivity;
         if (cur != null && hideActivity != null && cur != hideActivity) {
             return "新Activity=" + cur.getClass().getName();

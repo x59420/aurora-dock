@@ -41,8 +41,10 @@ public final class InstagramSpec implements UnifiedDock.Spec {
         return InstagramPlusProbe.isHideSignal(v);
     }
     @Override public boolean collapseOnHide() { return true; }
-    /** Reels 收圆期间导航栏也透明（用户点名 Reels 底色去除）。 */
-    @Override public boolean transparentNavOnCollapse() { return true; }
+    // Reels 原生栏仍显示也要收圆：选中 Reels 格就收，离开恢复。
+    @Override public boolean collapseOnSelectedTab() { return true; }
+    // 拖动高亮低刷新（只丝目/腾讯先锋/YouTube/Instagram 四家，Muse 不走统一控制器）。
+    @Override public boolean lowRefreshDrag() { return true; }
     @Override public void onSelectedChanged(View bar, ViewGroup decor, int selected) {
         InstagramLog.onBarSeen(bar, decor, selected);
         InstagramReels.onSelectedChanged(bar, decor, selected);
