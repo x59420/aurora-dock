@@ -46,6 +46,7 @@ public final class YoutubeScrollCollapse {
     private static float lastY;
     private static long downStartAt;
     private static boolean homeTopCheckPending;
+    private static boolean lastDirectionUp;
     private static int homeTopGen;
 
     private YoutubeScrollCollapse() {}
@@ -93,6 +94,7 @@ public final class YoutubeScrollCollapse {
             anchorY = downY;
             lastY = downY;
             crossed = false;
+            lastDirectionUp = false;
             armed = !downOnDockBand(act, e.getRawY(), density);
         } else if (action == MotionEvent.ACTION_POINTER_DOWN
                 || action == MotionEvent.ACTION_CANCEL) {
@@ -120,6 +122,8 @@ public final class YoutubeScrollCollapse {
                 boolean accepted = UnifiedDock.onScrollDirectionExternal(
                         act, dy < 0, Math.round(dy));
                 crossed = true;
+                lastDirectionUp = dy < 0;
+                if (lastDirectionUp) homeTopGen++;
                 if (accepted) {
                     // 锚点重置：同一手势里反向滑过阈值能立刻再判定，
                     // 首页下滑每滑一段复查一次到顶没到顶。
@@ -138,6 +142,8 @@ public final class YoutubeScrollCollapse {
                         && (dy < -threshold || dy > threshold)) {
                     UnifiedDock.onScrollDirectionExternal(
                             act, dy < 0, Math.round(dy));
+                    lastDirectionUp = dy < 0;
+                    if (lastDirectionUp) homeTopGen++;
                 }
             }
             armed = false;
@@ -147,14 +153,20 @@ public final class YoutubeScrollCollapse {
             // 首页惯性滑回顶部：抬手同帧先查一次，之后逐帧查到展开
             // 或超时，不等 150/400/800ms。Shorts别人主页仍走下面的
             // 有界延迟复查；首页延迟复查只作兜底。
-            if (downStartAt > 0L) {
+            if (downStartAt > 0L && !lastDirectionUp) {
                 int gen = ++homeTopGen;
                 long startAt = downStartAt;
                 long deadline = SystemClock.uptimeMillis() + 1500L;
                 scheduleHomeTopMoveCheck(act, e.getEventTime(), "抬手同帧");
                 scheduleHomeTopFrames(act, startAt, gen, deadline);
             }
-            scheduleTopChecks(act, 0);
+            // 2026-12-27 日志：纯上滑收圆后无条件抬手复查，列表
+            // 本来就在顶部就把刚收的圆立刻展开，反复上滑反复展开。
+            // 到顶复查只受理这一手势确实下滑过、且最后方向不是
+            // 上滑的手势；纯上滑/点按抬手不查到顶。
+            if (downStartAt > 0L && !lastDirectionUp) {
+                scheduleTopChecks(act, 0);
+            }
         }
     }
 
@@ -164,9 +176,11 @@ public final class YoutubeScrollCollapse {
         if (homeTopCheckPending) return;
         homeTopCheckPending = true;
         long startAt = downStartAt;
+        int gen = homeTopGen;
         try {
             act.getWindow().getDecorView().post(() -> {
                 homeTopCheckPending = false;
+                if (gen != homeTopGen) return;
                 UnifiedDock.onHomeScrollTopImmediateExternal(
                         act, startAt, eventAt, phase);
             });

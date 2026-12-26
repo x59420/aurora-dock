@@ -81,12 +81,27 @@ final class InstagramPlus {
     private static boolean hookDestroyed = true;
     private static int scheduledGen = -1;
     private static long scheduledAt;
+    // 23:42 真机：加号钩子一行没记、只有候选扫描。安装发生在
+    // Application 建好前，挂载日志被吞，分不清钩子没挂上还是
+    // 菜单没命中。挂载实测先记账，原生栏实测后补发一行真话。
+    private static volatile String installReport = "";
+    private static final java.util.List<String> HOOKED_METHODS =
+            java.util.Collections.synchronizedList(
+                    new java.util.ArrayList<String>());
 
     static synchronized void install(ClassLoader cl) {
         if (installed) return;
         installed = true;
         boolean any = installBottomSheetHook(cl);
         any |= installCreationMenuHook(cl);
+        installReport = "Instagram:加号精确钩子挂载实测 BottomSheet类="
+                + (bottomSheetClass == null ? "没找到"
+                        : bottomSheetClass.getName())
+                + " 创建菜单类=" + (creationMenuClass == null ? "没认到"
+                        : creationMenuClass.getName()
+                        + " 原始名=" + originalNameOf(creationMenuClass))
+                + " 已钩=" + HOOKED_METHODS
+                + "（菜单开必记命中行，没命中行就是菜单Fragment没建）";
         if (any) {
             InstagramLog.keyOnce("plus-hook-only",
                     "Instagram:加号只用精确钩子已挂上"
@@ -107,7 +122,7 @@ final class InstagramPlus {
             Glass.warn("Instagram:加号钩子BottomSheetFragment类找不到 " + t);
             return false;
         }
-        boolean any = false;
+        boolean any = hookConstructors(bottomSheetClass, false);
         any |= hookLifecycle(bottomSheetClass, "onAttach",
                 new Class<?>[]{Context.class}, true);
         any |= hookLifecycle(bottomSheetClass, "onCreate",
@@ -152,7 +167,7 @@ final class InstagramPlus {
                 return false;
             }
             creationMenuClass = aux;
-            boolean any = false;
+            boolean any = hookConstructors(aux, true);
             any |= hookLifecycle(aux, "onAttach",
                     new Class<?>[]{Context.class}, true);
             any |= hookLifecycle(aux, "onCreate",
@@ -178,11 +193,46 @@ final class InstagramPlus {
         }
     }
 
+    /**
+     * 构造器钩子：Fragment 一建就命中，不等生命周期。23:42 日志
+     * 生命周期钩子零命中——菜单本体构造完成就是最准的开菜单
+     * 信号，身份只认类本身（原始名已核对），不扫页面不猜位置。
+     * BottomSheet 构造时子 Fragment 还没装，靠延后复认子身份。
+     */
+    private static boolean hookConstructors(Class<?> cls,
+                                            boolean creationMenuItself) {
+        boolean any = false;
+        for (java.lang.reflect.Constructor<?> ctor
+                : cls.getDeclaredConstructors()) {
+            try {
+                ctor.setAccessible(true);
+                Hooks.hook(ctor).intercept(chain -> {
+                    Object r = chain.proceed(chain.getArgs().toArray());
+                    Object self = chain.getThisObject();
+                    if (self != null) {
+                        try {
+                            onMenuStage(self, "构造完成", creationMenuItself);
+                        } catch (Throwable ignored) {}
+                    }
+                    return r;
+                });
+                HOOKED_METHODS.add(cls.getSimpleName() + ".<init>");
+                any = true;
+            } catch (Throwable t) {
+                Glass.warn("Instagram:加号钩子构造器钩不到 "
+                        + cls.getName() + " " + t);
+            }
+        }
+        return any;
+    }
+
     private static boolean hookLifecycle(Class<?> cls, String name,
                                          Class<?>[] params, boolean before) {
         try {
             Method m = cls.getMethod(name, params);
             m.setAccessible(true);
+            HOOKED_METHODS.add(cls.getSimpleName() + "." + name
+                    + "(声明=" + m.getDeclaringClass().getSimpleName() + ")");
             Hooks.hook(m).intercept(chain -> {
                 Object self = chain.getThisObject();
                 boolean isBottomSheet = bottomSheetClass != null
@@ -224,7 +274,18 @@ final class InstagramPlus {
     private static void onMenuStage(Object fragment, String stage,
                                     boolean creationMenuItself) {
         if (hookConfirmed && menuFragmentRef != null
-                && menuFragmentRef.get() != fragment) return;
+                && menuFragmentRef.get() != fragment) {
+            // 上一个菜单没走完销毁就开了新菜单：旧确认作废，
+            // 不许把新菜单的命中吞掉（零命中的一种可能）。
+            if (!hidden && ("构造完成".equals(stage)
+                    || "onCreate".equals(stage))) {
+                hookConfirmed = false;
+                hookDestroyed = true;
+                menuFragmentRef = null;
+            } else {
+                return;
+            }
+        }
         String identity;
         if (creationMenuItself) {
             identity = "创建菜单Fragment本身 X.0VT1原始名="
@@ -262,6 +323,13 @@ final class InstagramPlus {
     }
 
     private static String childCreationMenuIdentity(Object fragment) {
+        return childCreationMenuIdentity(fragment, 0);
+    }
+
+    /** 子 Fragment 递归认身份（菜单可能隔一层容器 Fragment）。 */
+    private static String childCreationMenuIdentity(Object fragment,
+                                                    int depth) {
+        if (fragment == null || depth > 3) return null;
         try {
             Method getChild = fragment.getClass()
                     .getMethod("getChildFragmentManager");
@@ -275,8 +343,11 @@ final class InstagramPlus {
                 if ("UniversalCreationMenuFragment".equals(
                         originalNameOf(child.getClass()))) {
                     return "BottomSheet子Fragment原始名="
-                            + "UniversalCreationMenuFragment 类=" + cls;
+                            + "UniversalCreationMenuFragment 类=" + cls
+                            + " 层深=" + depth;
                 }
+                String nested = childCreationMenuIdentity(child, depth + 1);
+                if (nested != null) return nested;
             }
         } catch (Throwable ignored) {}
         return null;
@@ -287,12 +358,12 @@ final class InstagramPlus {
                     java.util.Collections.synchronizedMap(
                             new java.util.WeakHashMap<Object, Boolean>()));
 
-    /** BottomSheet 钩子触发后子 Fragment 延后复认（16/60/180ms）。 */
+    /** BottomSheet 钩子触发后子 Fragment 延后复认（16~1000ms，构造阶段子还没装）。 */
     private static void scheduleChildRecheck(final Object fragment,
                                              final String stage) {
         ViewGroup decor = decorRef;
         if (decor == null) return;
-        long[] delays = {16L, 60L, 180L};
+        long[] delays = {16L, 60L, 180L, 500L, 1000L};
         for (long d : delays) {
             decor.postDelayed(() -> {
                 try {
@@ -302,7 +373,7 @@ final class InstagramPlus {
                     if (identity != null) {
                         onMenuStage(fragment, stage + "+子Fragment复认",
                                 false);
-                    } else if (d == 180L && CHILD_RECHECKED.add(fragment)) {
+                    } else if (d == 1000L && CHILD_RECHECKED.add(fragment)) {
                         InstagramLog.key("Instagram:加号钩子BottomSheet已触发"
                                 + "但子Fragment不是创建菜单 界面="
                                 + interfaceName(selectedRef)
@@ -413,6 +484,9 @@ final class InstagramPlus {
     }
 
     static void onSelectedChanged(View bar, ViewGroup decor, int selected) {
+        if (!installReport.isEmpty()) {
+            InstagramLog.keyOnce("plus-install-report", installReport);
+        }
         barRef = bar;
         decorRef = decor;
         selectedRef = selected;

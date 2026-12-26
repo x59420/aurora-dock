@@ -4,6 +4,7 @@ import android.graphics.Bitmap;
 import android.view.View;
 import android.view.ViewGroup;
 
+import com.hoverbar.app.Glass;
 import com.hoverbar.app.UnifiedDock;
 
 /**
@@ -121,10 +122,19 @@ public final class YoutubeSpec implements UnifiedDock.Spec {
     }
 
     /**
-     * 别人主页界面信号：只认频道页头里面的订阅按钮。id 和布局出处
-     * 全部核对官方包 21.51.370：subscribe_button 在
-     * channel_header_info(_v2/_with_sponsorship) 布局里，页头根是
-     * channel_header，导航是 channel_page_navigation_view。
+     * 别人主页界面信号：认频道页头根/频道导航层本身，加上频道
+     * 页头里面的订阅按钮。id 全部按 :id/ 类型核对官方包
+     * 21.51.370：页头根 channel_header、页头信息
+     * channel_header_info(_v2/_with_sponsorship(_v2))、导航
+     * channel_page_navigation_view 都只在频道页出现；
+     * subscribe_button 在页头信息布局里。
+     * 2026-12-27 00:03 真机日志：人在首页进的别人主页上滑五次，
+     * 每次都是别人主页信号=false、来源=首页，上滑收圆后抬手
+     * 复查按首页到顶判据立刻自动展开。日志里没有一条收圆信号
+     * 出现行，说明只认订阅按钮这一条路整段没登记上（按钮没以
+     * 带 id 的 View 挂上、或挂上时页头祖先链对不上），分类掉回
+     * 首页。改成页头根和频道导航层本身也算信号，任一层挂上就
+     * 认人在别人主页，不再只押订阅按钮一个点。
      * 别人主页能从首页、Shorts、订阅、普通视频等任意位置点进去，
      * 选中格不一定在 0/1；信号在场只说明人在别人主页，不是一进去
      * 就收圆——刚进去 Dock 保持展开，进去以后上滑收圆。从首页或
@@ -132,22 +142,50 @@ public final class YoutubeSpec implements UnifiedDock.Spec {
      * 其它来源别人主页下滑展开。来源由 UnifiedDock 按 Shorts
      * 根层/选中格/Shorts 触摸落下区分。订阅按钮在普通视频页也会出现，所以必须
      * 同时有频道页头祖先；channel_navigation_container 是普通
-     * 视频页 slim_owner 的层，不认它，免得视频页误收圆。自己主页
-     * 是编辑频道按钮、没有订阅按钮，不进这条。评论/搜索隐藏信号
+     * 视频页 slim_owner 的层，不认它，免得视频页误收圆。评论/搜索隐藏信号
      * 仍优先全藏。
      */
     @Override public boolean isCollapseSignal(View v) {
         String name = idName(v);
         if (name == null) return false;
         switch (name) {
+            case "channel_header":
+            case "channel_header_v2_layout_inflated":
+            case "channel_header_info":
+            case "channel_header_info_v2":
+            case "channel_header_info_with_sponsorship":
+            case "channel_header_info_with_sponsorship_v2":
+            case "channel_page_navigation_view":
+                return true;
             case "channel_subscribe_button":
             case "channel_subscribe_button_container":
             case "subscribe_button":
             case "subscribe_button_container":
-                return hasChannelPageAncestor(v);
+                if (hasChannelPageAncestor(v)) return true;
+                // 订阅按钮挂上了但页头祖先对不上：记警告带祖先 id 链，
+                // 下一份日志能分清是普通视频页的订阅按钮，还是别人
+                // 主页页头层级变了，不再整段无声掉回首页分类。
+                Glass.warnOnce("yt-subscribe-no-header-" + name,
+                        "YouTube:订阅按钮出现但没认到频道页头祖先 id=" + name
+                                + " 祖先id链=" + ancestorIdChain(v)
+                                + "，这一颗不算别人主页信号");
+                return false;
             default:
                 return false;
         }
+    }
+
+    /** 祖先 id 链（只往上走 12 层，给订阅按钮未认到页头时记日志）。 */
+    private static String ancestorIdChain(View v) {
+        StringBuilder sb = new StringBuilder();
+        Object p = v.getParent();
+        for (int i = 0; i < 12 && p instanceof View; i++) {
+            String name = idName((View) p);
+            if (sb.length() > 0) sb.append('/');
+            sb.append(name == null ? "-" : name);
+            p = ((View) p).getParent();
+        }
+        return sb.length() == 0 ? "无" : sb.toString();
     }
 
     private static String idName(View v) {
@@ -212,10 +250,10 @@ public final class YoutubeSpec implements UnifiedDock.Spec {
         }
     }
 
-    /** 只往上走 16 层认频道页头祖先，不扫页面。 */
+    /** 只往上走 32 层认频道页头祖先，不扫页面。 */
     private static boolean hasChannelPageAncestor(View v) {
         Object p = v.getParent();
-        for (int i = 0; i < 16 && p instanceof View; i++) {
+        for (int i = 0; i < 32 && p instanceof View; i++) {
             String name = idName((View) p);
             if ("channel_header".equals(name)
                     || "channel_header_v2_layout_inflated".equals(name)
@@ -223,7 +261,10 @@ public final class YoutubeSpec implements UnifiedDock.Spec {
                     || "channel_header_info_v2".equals(name)
                     || "channel_header_info_with_sponsorship".equals(name)
                     || "channel_header_info_with_sponsorship_v2".equals(name)
-                    || "channel_page_navigation_view".equals(name)) return true;
+                    || "channel_page_navigation_view".equals(name)
+                    || "channel_container".equals(name)
+                    || "channel_buttons".equals(name)
+                    || "channel_with_sponsorship_container".equals(name)) return true;
             p = ((View) p).getParent();
         }
         return false;

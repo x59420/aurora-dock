@@ -72,12 +72,20 @@ public final class UnifiedDock {
             return collapseTab() >= 0 ? new int[]{collapseTab()} : new int[0];
         }
         /**
-         * 选中收圆格就收圆，不等原生栏隐藏（Instagram Reels：原生栏
-         * 在 Reels 仍显示，旧判据只在原生栏藏掉时收圆，所以进 Reels
-         * Dock 一直展开）。默认关，其它家仍只按原生栏显隐收圆；
-         * 开了的家点圆可手动展开，离开收圆格恢复展开判定。
+         * 收圆格靠滑动方向收圆（Instagram Reels：原生栏在 Reels
+         * 仍显示，不能等原生栏隐藏，也不能一选中 Reels 格就收圆）。
+         * 进入收圆格先展开，人在界面里上滑才收圆，下滑或点圆展开；
+         * 离开收圆格恢复展开判定。默认关，其它家行为不变。
          */
-        default boolean collapseOnSelectedTab() { return false; }
+        default boolean swipeDirectionCollapseTab() { return false; }
+        /**
+         * 本家原生栏 alpha 写回拦截（Instagram：宿主会把已压成 0 的
+         * 原生栏 alpha 写回 1，展开 Dock 盖着看不见，Reels 收成圆
+         * 后原生图标就跑出来；2026-12-26 日志实测原生栏 alpha=1.0）。
+         * 开了的家，Dock 活着期间宿主把原生栏 alpha 抬到 0 以上一律
+         * 吞掉，拆除还原时模块自己的写入放行。默认关，其它家不变。
+         */
+        default boolean keepNativeBarAlphaZero() { return false; }
         /** 原生栏本身没文字（YouTube 只有图标）：Dock 不许拿无障碍描述顶文字。 */
         default boolean noLabels() { return false; }
         /** 本家图标覆盖（YouTube 第四格头像）；返回 null 用统一取图。 */
@@ -241,16 +249,19 @@ public final class UnifiedDock {
         String scrollExpandReason = "刚进入";
         String scrollCollapseReason = "上滑";
         boolean externalHidden;
-        // 选中格收圆（Instagram Reels）记账：上次选中格、点圆手动展开、
-        // 已记日志状态。其它家恒不用。
+        // Reels 滑动方向收圆记账：上次选中格、上滑已收圆、点圆
+        // 手动展开、当前展开/收圆原因、已记日志状态。其它家恒不用。
         int prevSelectedForTabCollapse = -1;
+        boolean tabSwipeCollapsed;
         boolean tabCollapseManualExpanded;
+        String tabCollapseReason = "刚进入";
         String tabCollapseLogged = "";
         boolean externalRestoreAnimating;
         int externalRestoreGen;
         boolean panelSignalLogged;
         String visibilityStateLogged = "";
         boolean applying;
+        int alphaWriteBlocked;
         int origVisibility = View.VISIBLE;
         float origAlpha = 1f;
         Drawable origBg;
@@ -330,11 +341,16 @@ public final class UnifiedDock {
         n += hookSelected() ? 1 : 0;
         n += hookText() ? 1 : 0;
         n += hookImage() ? 1 : 0;
+        int total = 6;
+        if (s.keepNativeBarAlphaZero()) {
+            total = 7;
+            n += hookNativeBarAlpha() ? 1 : 0;
+        }
         hookNavColor();
         if (n == 0) {
             Glass.warn(s.label() + ":原生栏钩子一条没挂上，Dock 不生效");
         } else {
-            Glass.log(s.label() + ":统一Dock钩子 挂上 " + n + "/6 锚点=" + s.anchorClass()
+            Glass.log(s.label() + ":统一Dock钩子 挂上 " + n + "/" + total + " 锚点=" + s.anchorClass()
                     + (s.anchorId() == null ? "" : "#" + s.anchorId()));
         }
     }
@@ -642,6 +658,48 @@ public final class UnifiedDock {
         }
     }
 
+    /**
+     * 原生栏 alpha 保持 0（只 keepNativeBarAlphaZero 的家，Instagram）：
+     * 宿主在 Reels 滑动/切页时会把原生栏 alpha 写回 1。展开 Dock
+     * 盖着时看不见，Dock 收成圆后原生图标就跑出来（山口
+     * 2026-12-26 真机，日志实测原生栏 alpha=1.0）。Dock 活着期间
+     * 宿主抬 alpha 的写入直接吞掉；模块自己藏栏/拆除还原时
+     * applying=true，放行。只认已挂 Dock 的原生栏本身，不碰格子
+     * 和页面其它层。
+     */
+    private static boolean hookNativeBarAlpha() {
+        try {
+            Method m = View.class.getMethod("setAlpha", float.class);
+            Hooks.hook(m).intercept(chain -> {
+                try {
+                    Object self = chain.getThisObject();
+                    if (self instanceof View
+                            && spec != null && spec.keepNativeBarAlphaZero()) {
+                        Holder h = HOLDERS.get(self);
+                        Object[] args = chain.getArgs().toArray();
+                        if (h != null && h.live && !h.applying
+                                && args.length > 0
+                                && args[0] instanceof Number
+                                && ((Number) args[0]).floatValue() > 0.01f) {
+                            if (++h.alphaWriteBlocked == 1) {
+                                Glass.log(spec.label()
+                                        + ":原生栏alpha写回已拦（宿主要抬到"
+                                        + args[0] + "，保持0，"
+                                        + "收圆后原生图标不跑出来）"
+                                        + " 选中格=" + h.selected);
+                            }
+                            return null;
+                        }
+                    }
+                } catch (Throwable ignored) {}
+                return chain.proceed(chain.getArgs().toArray());
+            });
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     /** 选中跟原生：底栏直接子格 setSelected 就刷新 Dock 高亮与图标两态。 */
     private static boolean hookSelected() {
         try {
@@ -653,10 +711,11 @@ public final class UnifiedDock {
                     if (self instanceof View) {
                         Holder h = holderOfCell((View) self);
                         if (h != null) {
-                            // Reels 收圆不等低刷新延后补刷：原生格子
-                            // setSelected(true) 当帧认选中格并判收圆/恢复。
+                            // Reels 进入/离开不等低刷新延后补刷：原生格子
+                            // setSelected(true) 当帧认选中格；进入只展开，
+                            // 不收圆，上滑方向信号到了才收圆。
                             Object[] args = chain.getArgs().toArray();
-                            if (spec != null && spec.collapseOnSelectedTab()
+                            if (spec != null && spec.swipeDirectionCollapseTab()
                                     && args.length > 0
                                     && Boolean.TRUE.equals(args[0])) {
                                 int index = h.cells.indexOf(self);
@@ -972,9 +1031,11 @@ public final class UnifiedDock {
         Runnable noop = () -> {};
         Runnable onFeedExpand = () -> {
             h.collapsed = false;
-            if (spec != null && spec.collapseOnSelectedTab()
+            if (spec != null && spec.swipeDirectionCollapseTab()
                     && isScrollCollapseTab(h)) {
+                h.tabSwipeCollapsed = false;
                 h.tabCollapseManualExpanded = true;
+                h.tabCollapseReason = "点圆手动";
             }
             if (spec != null && spec.scrollDirectionCollapse()) {
                 h.scrollCollapsed = false;
@@ -985,15 +1046,21 @@ public final class UnifiedDock {
                         + (measuredHostVisible(h.bar) ? "显示" : "藏")
                         + " 选中格=" + h.selected);
             }
+            // 点圆展开前先把原生栏再藏一遍：展开恢复 Dock 时
+            // 原生栏不许露出来（Instagram alpha 写回另有钩子拦）。
+            if (spec != null && spec.swipeDirectionCollapseTab()
+                    && isScrollCollapseTab(h)) {
+                hideNativeBar(h);
+            }
             if (h.layer != null) h.layer.setFeedCollapsed(false);
             showDock(h);
-            if (spec != null && spec.collapseOnSelectedTab()
+            if (spec != null && spec.swipeDirectionCollapseTab()
                     && isScrollCollapseTab(h)) {
                 h.tabCollapseLogged = "manual-expanded";
                 Glass.log(spec.label() + ":Reels点圆手动展开 Dock=展开"
                         + " 选中格=" + h.selected
                         + " 原生栏=" + (measuredHostVisible(h.bar) ? "显示" : "藏")
-                        + " 离开Reels后恢复收圆判定");
+                        + " 上滑再收圆，下滑保持展开");
             }
             h.autoCollapseResetReason = "点圆手动展开";
             updateAutoCollapse(h);
@@ -1807,7 +1874,9 @@ public final class UnifiedDock {
             h.scrollCollapseReason = "上滑";
             // 首页上滑重新收圆后，旧的手动展开原因作废；之后下滑
             // 没到顶按非手动展开处理，不误用上一次手动展开。
-            if (home) h.scrollExpandReason = "上滑收圆";
+            if (home) {
+                h.scrollExpandReason = "上滑收圆";
+            }
         }
         if (!up) h.scrollExpandReason = "下滑";
         if (surface) {
@@ -1830,6 +1899,56 @@ public final class UnifiedDock {
                 + " Shorts来源别人主页=" + h.channelFromShorts
                 + " Dock=" + (h.layer.view().getVisibility() != View.VISIBLE
                         ? "全藏" : h.collapsed ? "收成圆" : "展开"));
+        return true;
+    }
+
+    /**
+     * Reels 滑动方向信号（Instagram 本家触摸旁观实测）：只在选中
+     * Reels 格、原生栏显示、文案/弹层没全藏时受理。上滑收圆，
+     * 下滑展开；进入 Reels 本身不走这里，所以刚进入保持展开。
+     * 返回 false 表示这一手势不该再判定（不在 Reels 或全藏中）。
+     */
+    public static boolean onTabSwipeDirectionExternal(Activity act,
+            boolean up, int dyPx) {
+        if (spec == null || !spec.swipeDirectionCollapseTab() || act == null) {
+            return false;
+        }
+        Holder h = null;
+        for (Holder cand : new ArrayList<>(HOLDERS.values())) {
+            if (cand != null && cand.live && cand.act == act) { h = cand; break; }
+        }
+        if (h == null || h.layer == null) {
+            Glass.warnOnce("reels-swipe-noholder-" + spec.pkg(),
+                    spec.label() + ":Reels滑动方向信号没受理，原因=Dock 还没挂上"
+                            + " 方向=" + (up ? "上滑" : "下滑")
+                            + " dy=" + dyPx + "px");
+            return false;
+        }
+        boolean hide = hideSignalVisible()
+                && (spec.hideSignalTab() < 0 || h.selected == spec.hideSignalTab());
+        if (!isScrollCollapseTab(h) || h.externalHidden || hide
+                || !measuredHostVisible(h.bar)) {
+            Glass.log(spec.label() + ":Reels滑动方向未采用 方向="
+                    + (up ? "上滑" : "下滑") + " dy=" + dyPx + "px 原因="
+                    + (!isScrollCollapseTab(h) ? "不在Reels格"
+                            : h.externalHidden ? "文案/加号全藏中"
+                            : hide ? "评论/分享/更多弹层全藏中"
+                            : "原生栏藏着的二级页")
+                    + " 选中格=" + h.selected
+                    + " 原生栏=" + (measuredHostVisible(h.bar) ? "显示" : "藏"));
+            return false;
+        }
+        boolean before = h.tabSwipeCollapsed;
+        h.tabSwipeCollapsed = up;
+        h.tabCollapseManualExpanded = false;
+        h.tabCollapseReason = up ? "上滑" : "下滑";
+        syncVisibility(h);
+        if (before != up) {
+            Glass.log(spec.label() + ":Reels" + (up ? "上滑" : "下滑")
+                    + " Dock=" + (h.collapsed ? "收成圆" : "展开")
+                    + " dy=" + dyPx + "px 选中格=" + h.selected
+                    + " 原生栏=" + (h.hostVisible ? "显示" : "藏"));
+        }
         return true;
     }
 
@@ -2595,31 +2714,47 @@ public final class UnifiedDock {
             }
             return;
         }
-        if (spec != null && spec.collapseOnSelectedTab()) {
+        if (spec != null && spec.swipeDirectionCollapseTab()) {
             boolean onTab = isScrollCollapseTab(h);
             boolean wasOnTab = false;
             for (int t : spec.collapseTabs()) {
                 if (h.prevSelectedForTabCollapse == t) wasOnTab = true;
             }
             if (onTab && !wasOnTab) {
-                // 刚进 Reels：清掉上次点圆手动展开，进来就收圆。
+                // 刚进 Reels：清掉上次上滑收圆和点圆手动展开，
+                // 进入先展开，人在 Reels 里上滑才收圆。
+                h.tabSwipeCollapsed = false;
                 h.tabCollapseManualExpanded = false;
+                h.tabCollapseReason = "刚进入";
             }
             h.prevSelectedForTabCollapse = h.selected;
             if (onTab) {
-                if (h.hostVisible && h.tabCollapseManualExpanded) {
-                    expandDock(h);
-                    logTabCollapse(h, "manual-expanded",
-                            "Reels点圆手动展开保持展开");
-                } else {
-                    if (!h.hostVisible) h.tabCollapseManualExpanded = false;
+                if (!h.hostVisible) {
+                    // Reels 里点进二级页原生栏藏掉：Dock 跟原生全藏，
+                    // 上滑收圆状态保留，返回 Reels 恢复圆或展开。
+                    fullHideDock(h);
+                    restoreNavOnly(h);
+                    logTabCollapse(h, "hidden",
+                            "Reels二级页 Dock跟原生全藏");
+                } else if (h.tabSwipeCollapsed) {
+                    // 收圆前把原生栏再藏一遍：只收 Dock 不藏原生栏，
+                    // 宿主写回的 alpha/高度就会让原生图标跑出来。
+                    hideNativeBar(h);
                     collapseDock(h);
                     logTabCollapse(h, "collapsed",
-                            "进Reels Dock收成圆");
+                            "Reels上滑 Dock收成圆");
+                } else {
+                    expandDock(h);
+                    logTabCollapse(h,
+                            h.tabCollapseManualExpanded
+                                    ? "manual-expanded" : "expanded",
+                            "Reels" + h.tabCollapseReason + " Dock展开");
                 }
                 return;
             }
+            h.tabSwipeCollapsed = false;
             h.tabCollapseManualExpanded = false;
+            h.tabCollapseReason = "刚进入";
             if (wasOnTab) {
                 // 离开 Reels：原生栏在就展开恢复，藏着就跟原生全藏。
                 if (h.hostVisible) {
@@ -2665,7 +2800,7 @@ public final class UnifiedDock {
         return collapseSignalVisible();
     }
 
-    /** 选中格收圆日志只记状态变化，记实测选中格/原生栏/Dock 后状态。 */
+    /** Reels 滑动收圆日志只记状态变化，记实测选中格/原生栏/Dock 后状态。 */
     private static void logTabCollapse(Holder h, String state, String what) {
         if (state.equals(h.tabCollapseLogged)) return;
         h.tabCollapseLogged = state;
@@ -2673,7 +2808,17 @@ public final class UnifiedDock {
                 + " Dock=" + (h.collapsed ? "收成圆" : "展开")
                 + " 选中格=" + h.selected
                 + " 原生栏=" + (h.hostVisible ? "显示" : "藏")
-                + " 手动展开=" + h.tabCollapseManualExpanded);
+                + " 手动展开=" + h.tabCollapseManualExpanded
+                + " 原生栏alpha=" + h.bar.getAlpha()
+                + " 原生栏高=" + h.bar.getHeight()
+                + " alpha写回拦截=" + h.alphaWriteBlocked + "次");
+        if (h.bar.getAlpha() > 0.01f) {
+            Glass.warn(spec.label() + ":原生栏没藏住 alpha="
+                    + h.bar.getAlpha() + " Dock="
+                    + (h.collapsed ? "收成圆" : "展开")
+                    + " 选中格=" + h.selected
+                    + "（原生图标会露出来）");
+        }
     }
 
     // ------------------------------------------------------------------ 点击
@@ -2714,8 +2859,9 @@ public final class UnifiedDock {
                 // 正常点 tab 切换：新界面 Dock 先展开，不直接收圆。
                 resetScrollCollapse(h, true);
                 syncVisibility(h);
-            } else if (spec != null && spec.collapseOnSelectedTab()) {
-                // 点进/离开 Reels 当帧判收圆/恢复，不等延后刷新。
+            } else if (spec != null && spec.swipeDirectionCollapseTab()) {
+                // 点进 Reels 当帧展开、离开当帧恢复，不等延后刷新；
+                // 点格本身不收圆，上滑方向信号到了才收圆。
                 syncVisibility(h);
             }
             if (lowRefresh(h)) {
@@ -2879,8 +3025,9 @@ public final class UnifiedDock {
                 resetScrollCollapse(h, true);
                 syncVisibility(h);
             } else if (selectedChanged && spec != null
-                    && spec.collapseOnSelectedTab()) {
-                // 原生选中格变了（滑进/离开 Reels）：当帧判收圆/恢复。
+                    && spec.swipeDirectionCollapseTab()) {
+                // 原生选中格变了（滑进/离开 Reels）：滑进当帧展开，
+                // 离开当帧恢复；选中本身不收圆。
                 syncVisibility(h);
             }
             int[] labelColors = spec != null ? spec.labelColors(bar, cells, selected) : null;

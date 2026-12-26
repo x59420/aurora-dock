@@ -35,14 +35,19 @@ public final class InstagramSpec implements UnifiedDock.Spec {
      * 没藏住），改认加号按钮点击信号在 InstagramPlus：点 + 全藏，
      * 菜单证据消失恢复。空容器在 UnifiedDock.hideSignalVisible 里
      * 按无子 View 排除，常驻空容器不误藏；关掉弹层按正常显隐回来
-     * （首页回 Dock、Reels 回圆）。
+     * （首页回 Dock、Reels 回打开前的展开或圆）。
      */
     @Override public boolean isHideSignal(View v) {
         return InstagramPlusProbe.isHideSignal(v);
     }
     @Override public boolean collapseOnHide() { return true; }
-    // Reels 原生栏仍显示也要收圆：选中 Reels 格就收，离开恢复。
-    @Override public boolean collapseOnSelectedTab() { return true; }
+    // Reels 进入先展开：人在 Reels 里上滑才收圆，下滑/点圆展开。
+    // 选中 Reels 格本身不收圆；方向旁观在 InstagramReels。
+    @Override public boolean swipeDirectionCollapseTab() { return true; }
+    // 宿主会把原生栏 alpha 写回 1：展开 Dock 盖着看不见，Reels
+    // 收成圆后原生底栏图标跑出来。只 Instagram 开 alpha 写回拦截，
+    // 原生栏本身保持隐藏，展开/收圆都不露原生。
+    @Override public boolean keepNativeBarAlphaZero() { return true; }
     // 拖动高亮低刷新（只丝目/腾讯先锋/YouTube/Instagram 四家，Muse 不走统一控制器）。
     @Override public boolean lowRefreshDrag() { return true; }
     @Override public void onSelectedChanged(View bar, ViewGroup decor, int selected) {
