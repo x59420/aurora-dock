@@ -145,6 +145,8 @@ public final class MuseBarHook {
     private static volatile Object composerOffsetState = null;
     private static volatile boolean composerOffsetStateTried = false;
     private static volatile String composerAlignSeen = "";
+    private static volatile int composerPendingBottom = -1;
+    private static volatile int composerStableSamples = 0;
 
     private static volatile boolean installed = false;
     private static volatile int hooked = 0;
@@ -786,23 +788,52 @@ public final class MuseBarHook {
         try {
             if (!composerOffsetStateTried) {
                 composerOffsetStateTried = true;
-                Class<?> kt = Class.forName(
-                        "androidx.compose.runtime.SnapshotStateKt", false, cl);
-                Method policy = null;
-                Method create = null;
-                for (Method m : kt.getMethods()) {
-                    if ("structuralEqualityPolicy".equals(m.getName())
-                            && m.getParameterCount() == 0) policy = m;
-                    if ("mutableStateOf".equals(m.getName())
-                            && m.getParameterCount() == 2) create = m;
-                }
-                if (policy != null && create != null) {
+                // 官方包 21.0.0.28.138 核对：Compose runtime 已混淆，
+                // SnapshotStateKt 这个名字不存在（19:22 真机日志
+                // ClassNotFound 就是这么来的）；mutableStateOf 工厂是
+                // X.001.A0C(Object) 静态方法，返回
+                // ParcelableSnapshotMutableState，getValue 名字保留、
+                // setValue 混淆成 Ay8(Object)。按混淆名认，认不到
+                // 再退回未混淆名，都认不到明说等宿主重组。
+                try {
+                    Class<?> factory = Class.forName("X.001", false, cl);
+                    Method create = factory.getDeclaredMethod(
+                            "A0C", Object.class);
+                    create.setAccessible(true);
                     composerOffsetState = create.invoke(null,
-                            Float.valueOf(composerOffsetDp), policy.invoke(null));
-                    Glass.log("Muse:对话框offset状态已建（实测纠偏可触发重排）");
-                } else {
-                    Glass.warnOnce("muse-composer-offset-state",
-                            "Muse:对话框offset状态建不起来 纠偏等宿主重组生效");
+                            Float.valueOf(composerOffsetDp));
+                    Glass.log("Muse:对话框offset状态已建（X.001.A0C，"
+                            + "实测纠偏可触发重排）");
+                } catch (Throwable t1) {
+                    try {
+                        Class<?> kt = Class.forName(
+                                "androidx.compose.runtime.SnapshotStateKt",
+                                false, cl);
+                        Method policy = null;
+                        Method create = null;
+                        for (Method m : kt.getMethods()) {
+                            if ("structuralEqualityPolicy".equals(m.getName())
+                                    && m.getParameterCount() == 0) policy = m;
+                            if ("mutableStateOf".equals(m.getName())
+                                    && m.getParameterCount() == 2) create = m;
+                        }
+                        if (policy != null && create != null) {
+                            composerOffsetState = create.invoke(null,
+                                    Float.valueOf(composerOffsetDp),
+                                    policy.invoke(null));
+                            Glass.log("Muse:对话框offset状态已建"
+                                    + "（实测纠偏可触发重排）");
+                        } else {
+                            Glass.warnOnce("muse-composer-offset-state",
+                                    "Muse:对话框offset状态建不起来 "
+                                            + "纠偏等宿主重组生效");
+                        }
+                    } catch (Throwable t2) {
+                        Glass.warnOnce("muse-composer-offset-state",
+                                "Muse:对话框offset状态建不起来 X.001.A0C="
+                                        + t1 + " SnapshotStateKt=" + t2
+                                        + " 纠偏等宿主重组生效");
+                    }
                 }
             }
             Object st = composerOffsetState;
@@ -824,8 +855,13 @@ public final class MuseBarHook {
         try {
             Object st = composerOffsetState;
             if (st != null) {
-                st.getClass().getMethod("setValue", Object.class)
-                        .invoke(st, Float.valueOf(dp));
+                try {
+                    st.getClass().getMethod("Ay8", Object.class)
+                            .invoke(st, Float.valueOf(dp));
+                } catch (NoSuchMethodException e) {
+                    st.getClass().getMethod("setValue", Object.class)
+                            .invoke(st, Float.valueOf(dp));
+                }
             }
         } catch (Throwable t) {
             Glass.warnOnce("muse-composer-offset-write",
@@ -1167,6 +1203,112 @@ public final class MuseBarHook {
      * 不动高度位置。压后下一帧复查：仍透明记验真，被写回不透明
      * 记写回次数并重压，日志说真话。
      */
+    private static boolean brushColorsAllZero(Object brush) {
+        try {
+            boolean seen = false;
+            for (java.lang.reflect.Field f
+                    : brush.getClass().getDeclaredFields()) {
+                if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) {
+                    continue;
+                }
+                f.setAccessible(true);
+                Object v = f.get(brush);
+                if (v instanceof java.util.List) {
+                    for (Object e : (java.util.List<?>) v) {
+                        if (e instanceof Long) {
+                            seen = true;
+                            if (((Long) e).longValue() != 0L) return false;
+                        }
+                    }
+                }
+            }
+            return seen;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /**
+     * 底部底色带渐变整份压透明（0.2.189）：19:22 真机日志渐变带
+     * 13 次「结构认不出」没压，根因是渐变色标是非 sRGB 色彩空间
+     * （日志颜色=非sRGB:16，Color 低 6 位是色彩空间 id 不是 0），
+     * clearAlpha/composerBrush 只认 sRGB 打包直接放弃。官方包核对
+     * brush 类 X.3Qb 构造器 (List,List,int,long,long)、字段
+     * A00=int A01/A02=long A03/A04=List。这里按字段名顺序逐个
+     * 消费同类型字段对构造器参数（旧拷贝每个参数都拿第一个同
+     * 类型字段，两个 List/两个 long 全拿错），色标 List 里的 Long
+     * 一律换成 0（透明 sRGB 黑，不看色彩空间），stops 的 Float
+     * 原样保留。只用于底色带压透明，对话框 95% 路径不动。
+     */
+    private static Object clearBrushTransparent(Object brush) {
+        try {
+            if (brush == null) return null;
+            java.util.List<java.lang.reflect.Field> fields =
+                    new java.util.ArrayList<java.lang.reflect.Field>();
+            for (java.lang.reflect.Field f
+                    : brush.getClass().getDeclaredFields()) {
+                if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) {
+                    continue;
+                }
+                f.setAccessible(true);
+                fields.add(f);
+            }
+            java.util.Collections.sort(fields,
+                    new java.util.Comparator<java.lang.reflect.Field>() {
+                        @Override public int compare(
+                                java.lang.reflect.Field a,
+                                java.lang.reflect.Field b) {
+                            return a.getName().compareTo(b.getName());
+                        }
+                    });
+            for (java.lang.reflect.Constructor<?> ctor
+                    : brush.getClass().getDeclaredConstructors()) {
+                Class<?>[] pt = ctor.getParameterTypes();
+                Object[] cargs = new Object[pt.length];
+                boolean[] used = new boolean[fields.size()];
+                boolean ok = true;
+                boolean changed = false;
+                for (int i = 0; i < pt.length && ok; i++) {
+                    boolean found = false;
+                    for (int j = 0; j < fields.size(); j++) {
+                        if (used[j]) continue;
+                        java.lang.reflect.Field f = fields.get(j);
+                        if (f.getType() != pt[i]) continue;
+                        used[j] = true;
+                        Object v = f.get(brush);
+                        if (v instanceof java.util.List) {
+                            java.util.List<Object> copy =
+                                    new java.util.ArrayList<Object>();
+                            for (Object e : (java.util.List<?>) v) {
+                                if (e instanceof Long) {
+                                    if (((Long) e).longValue() != 0L) {
+                                        changed = true;
+                                    }
+                                    copy.add(Long.valueOf(0L));
+                                } else {
+                                    copy.add(e);
+                                }
+                            }
+                            v = copy;
+                        }
+                        cargs[i] = v;
+                        found = true;
+                        break;
+                    }
+                    if (!found) ok = false;
+                }
+                if (ok && changed) {
+                    ctor.setAccessible(true);
+                    return ctor.newInstance(cargs);
+                }
+            }
+        } catch (Throwable t) {
+            Glass.warnOnce("muse-bottom-base-brush-clear",
+                    "Muse:底部底色带渐变整份压透明拷贝失败 " + t);
+        }
+        return null;
+    }
+
     private static boolean pressBottomBaseNode(Object node,
                                                android.graphics.Rect rect,
                                                int screenW, int screenH,
@@ -1198,8 +1340,16 @@ public final class MuseBarHook {
         }
         boolean known = BOTTOM_BASE_NODES.contains(node);
         boolean changed = false;
+        if (brush == null && color instanceof Long
+                && ((Long) color).longValue() == 0L) {
+            if (known && BOTTOM_BASE_SEEN.add("verified-strip|" + desc)) {
+                Glass.log("Muse:底部底色带复查通过（渐变已摘仍透明） "
+                        + desc);
+            }
+            return true;
+        }
         if (brush != null) {
-            Object cleared = composerBrush(brush, true);
+            Object cleared = clearBrushTransparent(brush);
             if (cleared != null) {
                 if (!NODE_ORIG_BRUSH.containsKey(node)) {
                     NODE_ORIG_BRUSH.put(node, brush);
@@ -1210,15 +1360,30 @@ public final class MuseBarHook {
                             "Muse:底部底色带渐变节点字段写不进去 压透明没生效 "
                                     + desc);
                 }
-            } else if (known) {
-                // 已压过的渐变色标已全透明，composerBrush 不再改动=复查通过。
+            } else if (known && brushColorsAllZero(brush)) {
+                // 已压过的渐变色标已全透明，不再改动=复查通过。
                 if (BOTTOM_BASE_SEEN.add("verified-brush|" + desc)) {
                     Glass.log("Muse:底部底色带复查通过（渐变仍透明） " + desc);
                 }
             } else {
-                Glass.warnOnce("muse-bottom-base-brush-" + desc,
-                        "Muse:底部底色带是渐变但结构认不出 压透明没生效 "
-                                + desc);
+                // 拷贝仍认不出就摘掉渐变并把纯色压 0：节点绘制
+                // brush 在用 brush、brush 空用纯色，两头都透明
+                // 这一帧就不画底色，不再只记警告留着底色。
+                if (!NODE_ORIG_BRUSH.containsKey(node)) {
+                    NODE_ORIG_BRUSH.put(node, brush);
+                }
+                boolean stripBrush = setFieldOf(node, "A03", null);
+                boolean stripColor = setFieldOf(node, "A01",
+                        Long.valueOf(0L));
+                changed = stripBrush && stripColor;
+                if (changed) {
+                    Glass.log("Muse:底部底色带渐变拷贝认不出 已摘渐变"
+                            + "纯色压0兜底 " + desc);
+                } else {
+                    Glass.warnOnce("muse-bottom-base-brush-" + desc,
+                            "Muse:底部底色带渐变摘不掉 压透明没生效 "
+                                    + desc);
+                }
             }
         } else if (color instanceof Long) {
             long c = ((Long) color).longValue();
@@ -1423,7 +1588,30 @@ public final class MuseBarHook {
                 }
                 COMPOSER_CANDIDATES.clear();
             }
-            if (measured < 0) return;
+            if (measured < 0) {
+                // 没有新帧：用上一帧待确认的底边当第二样本，
+                // 画面静止本身就是稳定证据。
+                measured = composerPendingBottom;
+                if (measured < 0) return;
+            }
+            // 19:22 真机日志纠偏来回 71/65px 没复查通过：第一次
+            // 量到的是进场动画中间位置（底边还在动），直接纠偏
+            // 过头，回来再纠。底边连续两样本差<=2px 才算停稳，
+            // 没停稳只记待确认、90ms 后再量，不执行纠偏。
+            if (composerPendingBottom < 0
+                    || Math.abs(measured - composerPendingBottom) > 2) {
+                composerPendingBottom = measured;
+                composerStableSamples = 1;
+                composerAlignScheduled = true;
+                new android.os.Handler(android.os.Looper.getMainLooper())
+                        .postDelayed(new Runnable() {
+                            @Override public void run() {
+                                alignComposer();
+                            }
+                        }, 90L);
+                return;
+            }
+            composerStableSamples++;
             int dockTop = MuseDockController.dockTopPx();
             float density = MuseDockController.density();
             int screenH = MuseDockController.screenH();
@@ -1442,6 +1630,8 @@ public final class MuseBarHook {
                     + " 差=" + deltaPx + "px offset=" + composerOffsetDp + "dp"
                     + " 键盘=" + (keyboard ? "开" : "关");
             if (Math.abs(deltaPx) <= 1) {
+                composerPendingBottom = -1;
+                composerStableSamples = 0;
                 if (!desc.equals(composerAlignSeen)) {
                     composerAlignSeen = desc;
                     Glass.log("Muse:对话框底边复查通过（正好停Dock顶边上方4dp） " + desc);
@@ -1456,6 +1646,8 @@ public final class MuseBarHook {
             }
             Glass.log("Muse:对话框底边纠偏 " + desc + " 新offset=" + next + "dp");
             composerAlignSeen = "";
+            composerPendingBottom = -1;
+            composerStableSamples = 0;
             writeComposerOffset(next);
         } catch (Throwable t) {
             Glass.warnOnce("muse-composer-align", "Muse:对话框底边纠偏失败 " + t);
