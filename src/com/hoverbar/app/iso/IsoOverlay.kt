@@ -612,6 +612,7 @@ class IsoOverlay private constructor(
                     iconBounceEnabled = iconBounce.value,
                     onTabClick = { index -> onTabClick.accept(index) },
                     onDragLog = { line -> onLog.accept(line) },
+                    onDraggingChanged = { dragging -> onDraggingChangedCallback?.accept(dragging) },
                     onPlusClick = { onPlusClick.run() },
                     onLongPress = { onLongPress.run() },
                     feedCollapsed = feedCollapsed.value,
@@ -1020,6 +1021,7 @@ private fun GlassSurface(
     onBackdropLog: (String) -> Unit = {},
     onTabClick: (Int) -> Unit,
     onDragLog: (String) -> Unit = {},
+    onDraggingChanged: (Boolean) -> Unit = {},
     onPlusClick: () -> Unit,
     onLongPress: () -> Unit,
     onDrawn: () -> Unit,
@@ -1379,7 +1381,7 @@ private fun GlassSurface(
                     accentOverride = 0,
                     onDraggingChanged = {
                         dockDragging = it
-                        try { onDraggingChangedCallback?.accept(it) } catch (_: Throwable) { }
+                        try { onDraggingChanged(it) } catch (_: Throwable) { }
                     },
                     onDragLog = onDragLog,
                     collapseProgress = collapseProgress,
