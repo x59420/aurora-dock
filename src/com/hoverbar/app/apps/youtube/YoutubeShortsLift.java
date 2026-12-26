@@ -93,7 +93,9 @@ public final class YoutubeShortsLift {
     private static final class Page {
         int generation;
         boolean layoutHooked;
+        boolean rootLayoutHooked;
         boolean logged;
+        int lastLoggedLift = -1;
         final List<View> touched = new ArrayList<>();
     }
 
@@ -213,7 +215,10 @@ public final class YoutubeShortsLift {
             v.addOnLayoutChangeListener(
                     (view, l, t, r, b, ol, ot, or, ob) -> schedule(v, 30));
         }
-        schedule(v, 90);
+        // 回收页 attach 时几何可能已落定：先同步抬一次，出现即在抬高位，
+        // 不等下一帧；几何没落定则靠下面有界逐帧复查纠正。
+        try { apply(v, page, false); } catch (Throwable ignored) {}
+        schedule(v, 120);
     }
 
     private static void onDetached(View v) {
@@ -297,6 +302,13 @@ public final class YoutubeShortsLift {
             return false;
         }
 
+        if (!page.rootLayoutHooked) {
+            page.rootLayoutHooked = true;
+            // 父层/根层移动或改高时进度条自身 bounds 可能不变，只听
+            // 进度条布局会漏掉落定后的位置变化，抬高量冻结在首帧小值。
+            root.addOnLayoutChangeListener(
+                    (view, l, t, r, b, ol, ot, or, ob) -> schedule(timeBar, 60));
+        }
         View pageRoot = pageRootOf(timeBar, root);
         // 候选：进度条本身 + 同页按 id 找到/attach 登记的头像、名称、
         // 文案、底部操作、右侧操作和右下角容器。登记候选按同 Shorts
@@ -401,14 +413,20 @@ public final class YoutubeShortsLift {
         }
 
         List<String> keptNames = new ArrayList<>();
+        List<String> detail = new ArrayList<>();
         for (View c : kept) {
+            int natural = bottomInWindow(c);
             float orig = c.getTranslationY();
             ORIG.put(c, orig);
             LIFT.put(c, (float) lift);
             setTranslationGuarded(c, orig - lift);
             page.touched.add(c);
             keptNames.add(candidates.get(c));
+            detail.add(candidates.get(c) + "自然底=" + natural
+                    + "目标底=" + (natural - lift) + "抬=" + lift + "px"
+                    + "抬后实测底=" + bottomInWindow(c));
         }
+        int actualBottom = bottomInWindow(timeBar);
 
         boolean avatarName = false;
         for (String name : found) {
@@ -416,15 +434,23 @@ public final class YoutubeShortsLift {
                 if (want.equals(name)) avatarName = true;
             }
         }
-        if (!page.logged && lift > 0) {
+        if (lift > 0 && (Math.abs(lift - page.lastLoggedLift) > 2 || lastFrame)) {
             page.logged = true;
+            page.lastLoggedLift = lift;
             Glass.log("YouTube:Shorts控件已抬高 抬高=" + Math.round(lift / density)
                     + "dp 进度条底边停在Dock上沿上方" + GAP_ABOVE_DOCK_DP + "dp"
                     + " 进度条自然底边=" + naturalBottom
                     + " 目标底边=" + targetBottom
+                    + " 抬后实测底边=" + actualBottom
+                    + " 逐容器=" + detail
                     + " 实际抬的容器=" + keptNames
                     + " 认到的容器=" + found + " 跳过=" + skipped
                     + " 头像名称容器=" + (avatarName ? "已认到并同量抬高" : "没认到"));
+            if (Math.abs(actualBottom - targetBottom) > 3) {
+                Glass.warn("YouTube:Shorts控件抬后底边没到位"
+                        + " 目标底边=" + targetBottom + " 实测底边=" + actualBottom
+                        + " 逐容器=" + detail);
+            }
             if (!avatarName) {
                 Glass.warnOnce("youtube-shorts-lift-noavatar",
                         "YouTube:Shorts头像名称容器没认到，头像名称可能没跟着抬"
@@ -440,10 +466,10 @@ public final class YoutubeShortsLift {
                     + " 认到的容器=" + found + " 跳过=" + skipped
                     + " 实际抬的容器=" + keptNames);
         }
-        // 控件容器还没全出现时继续看几帧（头像/名称/右侧栏常晚一帧
-        // 挂上）；进度条、头像名称和右侧栏都认到才停。宿主写回由
-        // setTranslationY 拦截守住，不靠继续轮询。
-        return lift > 0 && avatarName && rightRail;
+        // 不提前停：首帧几何没落定时会算出偏小抬高量，旧法认全容器
+        // 就停、抬高量冻结，真机看起来没抬。有界帧数内逐帧还原重测
+        // 重抬，落定后量准；帧数用完停，宿主写回由拦截守住。
+        return false;
     }
 
     private static int topInWindow(View v) {

@@ -12,6 +12,7 @@ public final class TxfEntry {
     private TxfEntry() {}
 
     public static void install(String pkg, ClassLoader cl) {
+        TxfBaseColor.installWindowHook();
         UnifiedDock.install(pkg, cl, TxfSpec.INSTANCE);
         TxfHighlight.install(cl);
     }

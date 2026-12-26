@@ -36,6 +36,8 @@ final class MuseComposerGlass {
     private static volatile Object outerShape;
     private static volatile String outerShapeClass = "";
     private static volatile String outerPath = "";
+    private static volatile String outerColorDesc = "";
+    private static volatile boolean panelPushed = false;
     private static volatile long lastMeasuredAt = 0L;
     private static volatile boolean panelActive = false;
     private static volatile int screenW = 0;
@@ -44,7 +46,31 @@ final class MuseComposerGlass {
     private static final java.util.Set<String> PRESSED_LAYERS =
             java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
 
-    static void setListener(Listener l) { listener = l; }
+    static void setListener(Listener l) {
+        listener = l;
+        // 实测可能先于 underlay/监听就绪（对话框先画、Dock 后挂），
+        // 静态页面节点不再重画时旧实测永远没人推，面板就一直没画。
+        // 监听一挂上立刻重放新鲜实测。
+        Rect r = rect;
+        if (l != null && r != null && fresh()) {
+            Glass.log("Muse:对话框玻璃监听挂上重放实测 矩形=" + r.left + ","
+                    + r.top + "-" + r.right + "," + r.bottom);
+            l.onMeasured(new Rect(r), radiiPx());
+        } else if (l != null) {
+            Glass.log("Muse:对话框玻璃监听已挂 等背景节点实测矩形");
+        }
+    }
+
+    static void notePanelPushed(Rect local) {
+        panelPushed = local != null && local.width() > 0 && local.height() > 0;
+        if (panelPushed) {
+            Glass.log("Muse:对话框玻璃面板已推给underlay 矩形=" + local.left
+                    + "," + local.top + "-" + local.right + "," + local.bottom
+                    + " 等面板画出回报");
+        }
+    }
+
+    static boolean panelPushed() { return panelPushed; }
 
     static void noteScreen(int w, int h, float d) {
         if (w > 0) screenW = w;
@@ -59,7 +85,19 @@ final class MuseComposerGlass {
     static Rect rect() { Rect r = rect; return r == null ? null : new Rect(r); }
     static float[] radiiPx() { float[] r = radiiPx; return r == null ? null : r.clone(); }
     static boolean isOuterShape(Object shape) {
-        return shape != null && shape == outerShape;
+        return isOuterShape(shape, null);
+    }
+
+    /**
+     * 外框认领：只认同一对象会漏——Compose 重组时 Shape 常是新对象，
+     * 节点实测的 shape 和背景工厂传进来的 shape 不是同一引用，
+     * 外框就一直停在 40% 半透明盖住玻璃。同类 + 颜色一致也认。
+     */
+    static boolean isOuterShape(Object shape, String colorDesc) {
+        if (shape == null) return false;
+        if (shape == outerShape) return true;
+        return shape.getClass().getName().equals(outerShapeClass)
+                && colorDesc != null && colorDesc.equals(outerColorDesc);
     }
 
     /** 实测是否新鲜：节点还在画（聊天页对话框还在）才算。 */
@@ -88,6 +126,7 @@ final class MuseComposerGlass {
             outerShape = shape;
             outerShapeClass = shape == null ? "null" : shape.getClass().getName();
             outerPath = path;
+            outerColorDesc = colorDesc == null ? "" : colorDesc;
             lastMeasuredAt = android.os.SystemClock.uptimeMillis();
             if (changed) {
                 Glass.log("Muse:对话框实测 矩形=" + r.left + "," + r.top
@@ -100,8 +139,14 @@ final class MuseComposerGlass {
                         + " 高度位置未改（只压透明不动布局）");
             }
             Listener l = listener;
-            if (l != null) l.onMeasured(new Rect(r),
-                    radii == null ? null : radii.clone());
+            if (l != null) {
+                l.onMeasured(new Rect(r), radii == null ? null : radii.clone());
+            } else {
+                Glass.warnOnce("muse-composer-no-listener",
+                        "Muse:对话框矩形已实测但玻璃监听还没挂 矩形=" + r.left
+                                + "," + r.top + "-" + r.right + "," + r.bottom
+                                + " 监听挂上会重放");
+            }
         } catch (Throwable t) {
             Glass.warnOnce("muse-composer-measure", "Muse:对话框实测回报失败 " + t);
         }
@@ -138,6 +183,7 @@ final class MuseComposerGlass {
     static void noteStale(String why) {
         if (!panelActive && rect == null) return;
         panelActive = false;
+        panelPushed = false;
         rect = null;
         radiiPx = null;
         outerShape = null;

@@ -44,6 +44,11 @@ public interface DockLayer {
     default void setBackdropSuppressed(boolean suppressed) {
     }
 
+    /** 采样保活（只声明的宿主开，YouTube Shorts）：painter 抛错后
+     *  短间隔重试并继续触发重录，不让直透无模糊钉住。默认关。 */
+    default void setBackdropKeepAlive(boolean keepAlive) {
+    }
+
     void setAppearance(boolean hideBackground, int themeMode);
 
     void setTabs(String[] labels, Bitmap[] icons, int selected);

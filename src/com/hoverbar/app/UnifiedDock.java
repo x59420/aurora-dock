@@ -145,6 +145,11 @@ public final class UnifiedDock {
          */
         default long scrollSurfaceAutoCollapseMs() { return 0L; }
         /**
+         * 本家采样保活（YouTube Shorts）：换视频/页面回收时 painter
+         * 抛错后短间隔重新挂采样，不让玻璃直透无模糊钉住。默认关，其它家采样行为不变。
+         */
+        default boolean backdropKeepAlive() { return false; }
+        /**
          * 原生栏显隐连父层一起跟（YouTube PivotBar 在
          * bottom_bar_container 里，宿主可能只藏父层、不藏 PivotBar
          * 本身）：开了的家 hostVisible 按 bar.isShown() 实测，父层
@@ -234,6 +239,14 @@ public final class UnifiedDock {
         long homeTopWarnedFor;
         // 首页来源别人主页页头初始基准：刚进入就是顶部（第二张图），
         // 页头顶边/底边/高度离开这组初始值一点就没到顶。
+        // 首页来源别人主页会话锁存：订阅信号随页头折叠可能闪断，
+        // 只要页头还在场就仍算首页别人主页，不许掉回首页判据或
+        // 普通别人主页下滑直接展开（0.2.170 真机还是上一版情况）。
+        boolean homeChannelSession;
+        long homeChannelEnteredAt;
+        int channelHeaderBaselineGen;
+        long channelHeaderBaselineAt;
+        String channelHeaderBaselineReason = "";
         View channelHeaderBaselineView;
         int channelHeaderInitialTop;
         int channelHeaderInitialBottom;
@@ -246,6 +259,8 @@ public final class UnifiedDock {
         String scrollExpandReason = "刚进入";
         String scrollCollapseReason = "上滑";
         boolean externalHidden;
+        boolean externalRestoreAnimating;
+        int externalRestoreGen;
         boolean panelSignalLogged;
         String visibilityStateLogged = "";
         boolean applying;
@@ -830,7 +845,7 @@ public final class UnifiedDock {
                     + " 实测显示中=" + v.isShown()
                     + " 顶边=" + loc[1] + " 高=" + v.getHeight());
             for (Holder h : new ArrayList<>(HOLDERS.values())) {
-                if (h != null && h.live && collapseSignalVisible()) {
+                if (h != null && h.live && h.homeChannelSession) {
                     captureChannelHeaderBaseline(h, "页头信号出现", false);
                 }
             }
@@ -965,6 +980,11 @@ public final class UnifiedDock {
             return;
         }
         h.layer = layer;
+        if (spec != null && spec.backdropKeepAlive()) {
+            layer.setBackdropKeepAlive(true);
+            Glass.log(spec.label() + ":Shorts采样保活已开"
+                    + "（采样失效直透无模糊时短间隔重新挂采样）");
+        }
 
         // 挡板：盖住原生栏那一条吃触摸，防点中看不见的原生格子；Dock 在它上面。
         try {
@@ -1337,7 +1357,13 @@ public final class UnifiedDock {
             // 底色层压没压净由本家复查日志逐层报，这里只判导航栏/原生栏。
             boolean pressMode = spec != null && spec.pressTransparentBase();
             if (pressMode) detail += " 模式=压透明不动高度(内容底原生)";
-            if (navClear && (paved || pressMode) && !barDrawn) {
+            if (pressMode && navClear && !barDrawn) {
+                // 压透明家内容底停原生位置，窗口背景压没压净只有本家
+                // 复查知道；这里不许报验真通过（0.2.170 腾讯先锋日志
+                // 窗口没压掉却报通过，就是假成功），等本家复查行判定。
+                Glass.log(spec.label() + ":底色待本家复查判定 " + detail
+                        + " 窗口背景以本家复查为准");
+            } else if (navClear && paved && !barDrawn) {
                 Glass.log(spec.label() + ":底色验真通过 " + detail);
                 Evidence.ok("底色", 0L, "unified-dock", spec.label() + " " + detail);
             } else {
@@ -1494,9 +1520,56 @@ public final class UnifiedDock {
     /** 本家机制全藏/恢复 Dock（如 Instagram Reels 文案展开时藏、收起回来）。 */
     public static void setExternalHiddenExternal(View bar, boolean hidden) {
         Holder h = HOLDERS.get(bar);
-        if (h == null || !h.live || h.externalHidden == hidden) return;
+        if (h == null || !h.live) return;
+        if (hidden) cancelExternalRestoreAnimation(h);
+        if (h.externalHidden == hidden) return;
         h.externalHidden = hidden;
         syncVisibility(h);
+    }
+
+    /**
+     * 本家机制带原生感动画恢复 Dock：只提供纯显示动画，是否恢复、
+     * 何时恢复由本家分类决定。Instagram 加号菜单关闭开始时调用，
+     * Dock 淡入并从下方上移，和菜单下滑关闭同过程出现，不等菜单
+     * 证据完全消失后无动画跳出。其它家不调用就完全不受影响。
+     */
+    public static void restoreExternalHiddenAnimatedExternal(
+            View bar, long durationMs, float fromTranslationYPx) {
+        Holder h = HOLDERS.get(bar);
+        if (h == null || !h.live || h.layer == null) return;
+        h.externalHidden = false;
+        final int gen = ++h.externalRestoreGen;
+        h.externalRestoreAnimating = true;
+        syncVisibility(h);
+        View dock = h.layer.view();
+        if (dock.getVisibility() != View.VISIBLE) {
+            h.externalRestoreAnimating = false;
+            return;
+        }
+        dock.animate().cancel();
+        dock.setAlpha(0f);
+        dock.setTranslationY(fromTranslationYPx);
+        dock.animate().alpha(1f).translationY(0f)
+                .setDuration(Math.max(1L, durationMs))
+                .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                .withEndAction(() -> {
+                    if (gen != h.externalRestoreGen) return;
+                    h.externalRestoreAnimating = false;
+                    dock.setAlpha(1f);
+                    dock.setTranslationY(0f);
+                }).start();
+    }
+
+    private static void cancelExternalRestoreAnimation(Holder h) {
+        if (h == null) return;
+        h.externalRestoreGen++;
+        h.externalRestoreAnimating = false;
+        if (h.layer != null) {
+            View dock = h.layer.view();
+            dock.animate().cancel();
+            dock.setAlpha(1f);
+            dock.setTranslationY(0f);
+        }
     }
 
     /**
@@ -1517,6 +1590,7 @@ public final class UnifiedDock {
     }
 
     private static String scrollSource(Holder h, boolean surface, boolean channel) {
+        if (channel && h.homeChannelSession && !surface) return "首页别人主页";
         if (channel && h.channelFromShorts && !surface) return "Shorts别人主页";
         if (channel && !surface && h.selected == 0) return "首页别人主页";
         if (channel) return "别人主页";
@@ -1527,9 +1601,11 @@ public final class UnifiedDock {
 
     /**
      * 本家滑动方向信号（YouTube 触摸旁观实测）：上滑收圆；下滑展开
-     * 只有一个顶部特例——首页和 Shorts 来源别人主页下滑不自动展开，
-     * 列表真正滑回最顶部才自动展开，点圆手动展开后下滑又收圆
-     * （到顶除外）。Shorts 本身和非 Shorts 来源别人主页下滑展开。
+     * 只有一个顶部特例——首页非手动展开没在顶部时下滑收圆/保持圆，
+     * 收成圆后点圆手动展开再下滑保持展开、不重新收圆，列表真正滑回
+     * 最顶部也自动展开；Shorts 来源别人主页下滑不自动展开、到顶才
+     * 展开，点圆手动展开后下滑又收圆（到顶除外）。
+     * Shorts 本身和非 Shorts 来源别人主页下滑展开。
      * 评论/搜索全藏期间不受理。日志记来源、方向、到顶实测和结果。
      */
     public static boolean onScrollDirectionExternal(Activity act, boolean up, int dyPx) {
@@ -1545,7 +1621,7 @@ public final class UnifiedDock {
             return false;
         }
         boolean surface = scrollSurfaceSignalVisible();
-        boolean channel = collapseSignalVisible();
+        boolean channel = effectiveChannel(h);
         boolean panel = noCollapseSignalVisible();
         boolean hide = hideSignalVisible()
                 && (spec.hideSignalTab() < 0 || h.selected == spec.hideSignalTab());
@@ -1563,21 +1639,29 @@ public final class UnifiedDock {
                     + " Shorts来源别人主页=" + h.channelFromShorts);
             return false;
         }
-        boolean home = h.selected == 0 && !surface && !channel;
+        boolean home = h.selected == 0 && !surface && !channel
+                && !h.homeChannelSession;
         boolean shortsChannel = channel && h.channelFromShorts && !surface;
         // 首页进别人主页此前不走顶部判定、下滑直接展开，列表离开
         // 顶部一点也像识别到顶部（2026-12-26 真机）。只给这一处
         // 接严格顶部判定；其它非 Shorts 来源别人主页下滑展开不变。
-        boolean homeChannel = channel && !h.channelFromShorts && !surface
-                && h.selected == 0;
+        boolean homeChannel = channel && !surface
+                && (h.homeChannelSession
+                        || (!h.channelFromShorts && h.selected == 0));
         if (!up && (home || shortsChannel || homeChannel)) {
+            String dockBefore = h.layer.view().getVisibility() != View.VISIBLE
+                    ? "全藏" : h.collapsed ? "收成圆" : "展开";
+            String expandReasonBefore = h.scrollExpandReason;
             String measured = scrollTopMeasured(h, shortsChannel || homeChannel, homeChannel);
             if (measured == null) {
                 Glass.warn(spec.label() + ":" + source
                         + "下滑没实测到列表信号，不能判断是否到顶部，"
-                        + "Dock 不自动展开 dy=" + dyPx + "px 原生栏="
+                        + "Dock 不自动展开 方向=下滑 是否顶部=未知 dy=" + dyPx
+                        + "px 原生栏="
                         + (measuredHostVisible(h.bar) ? "显示" : "藏")
-                        + " Dock=" + (h.collapsed ? "保持收成圆" : "保持展开"));
+                        + " Dock前=" + dockBefore
+                        + " Dock后=" + dockBefore
+                        + " 展开原因前=" + expandReasonBefore);
                 return true;
             }
             if (measured.contains("到顶=true")) {
@@ -1585,39 +1669,85 @@ public final class UnifiedDock {
                 h.scrollCollapsed = false;
                 h.scrollDirectionSeen = true;
                 h.scrollEntryExpanded = false;
-                h.scrollExpandReason = "滑到顶部";
+                // 首页点圆手动展开后下滑到顶仍保留手动展开原因，
+                // 之后再下滑没到顶仍保持展开；别人主页到顶照旧。
+                if (!(home && "点圆手动".equals(expandReasonBefore))) {
+                    h.scrollExpandReason = "滑到顶部";
+                }
                 syncVisibility(h);
                 long expandAt = SystemClock.uptimeMillis();
-                Glass.log(spec.label() + ":" + source + "滑到顶部自动展开 dy="
+                Glass.log(spec.label() + ":" + source + "滑到顶部自动展开 方向=下滑"
+                        + " 是否顶部=true dy="
                         + dyPx + "px " + measured + " 原生栏="
                         + (h.hostVisible ? "显示" : "藏")
-                        + " Dock=" + (h.collapsed ? "收成圆" : "展开")
+                        + " Dock前=" + dockBefore
+                        + " Dock后=" + (h.collapsed ? "收成圆" : "展开")
+                        + " 展开原因前=" + expandReasonBefore
+                        + " 展开原因后=" + h.scrollExpandReason
                         + (home ? " 下滑开始时刻=" + h.homeTopDownStartAt
                                 + " 到顶时刻=" + topAt + " 展开时刻=" + expandAt
                                 + " 到顶到展开延迟=" + (expandAt - topAt) + "ms" : ""));
-            } else if (!h.scrollCollapsed
-                    && "点圆手动".equals(h.scrollExpandReason)) {
+            } else if (home && !h.scrollCollapsed
+                    && "点圆手动".equals(expandReasonBefore)) {
+                // 山口 2026-12-26 纠正首页口径：收成圆后手动点圆
+                // 展开，再下滑不要重新收圆，保持展开。这与非手动
+                // 展开（刚进入/滑到顶部等）没到顶下滑保持展开不对
+                // 是两回事；手动原因保留，后续下滑继续保持展开。
+                h.scrollCollapsed = false;
+                h.scrollDirectionSeen = true;
+                h.scrollEntryExpanded = false;
+                syncVisibility(h);
+                Glass.log(spec.label() + ":" + source
+                        + "手动展开后下滑保持展开"
+                        + " 方向=下滑 是否顶部=false dy="
+                        + dyPx + "px " + measured + " 原生栏="
+                        + (h.hostVisible ? "显示" : "藏")
+                        + " Dock前=" + dockBefore
+                        + " Dock后=" + (h.collapsed ? "收成圆" : "展开")
+                        + " 展开原因前=" + expandReasonBefore
+                        + " 展开原因后=" + h.scrollExpandReason);
+            } else if (home || (!h.scrollCollapsed
+                    && "点圆手动".equals(h.scrollExpandReason))) {
+                // 首页非手动展开没在顶部时下滑收圆/保持圆：刚进入/
+                // 滑到顶部等原因展开后下滑没到顶保持展开不对
+                // （2026-12-26 真机）；0.2.177 一律收圆过头，手动
+                // 展开已在上一分支保持展开。别人主页仍只认手动
+                // 展开后下滑收圆，不扩到 Shorts/别人主页。
                 h.scrollCollapsed = true;
                 h.scrollDirectionSeen = true;
                 h.scrollEntryExpanded = false;
-                h.scrollCollapseReason = "手动展开后下滑";
+                h.scrollCollapseReason = home
+                        ? "首页下滑没到顶部" : "手动展开后下滑";
                 syncVisibility(h);
-                Glass.log(spec.label() + ":" + source + "手动展开后下滑收圆 dy="
+                Glass.log(spec.label() + ":" + source
+                        + (home ? "下滑没到顶部收圆/保持圆"
+                                : "手动展开后下滑收圆")
+                        + " 方向=下滑 是否顶部=false dy="
                         + dyPx + "px " + measured + " 原生栏="
                         + (h.hostVisible ? "显示" : "藏")
-                        + " Dock=" + (h.collapsed ? "收成圆" : "展开"));
+                        + " Dock前=" + dockBefore
+                        + " Dock后=" + (h.collapsed ? "收成圆" : "展开")
+                        + " 展开原因前=" + expandReasonBefore);
             } else {
-                Glass.log(spec.label() + ":" + source + "下滑未到顶部不自动展开 dy="
+                Glass.log(spec.label() + ":" + source
+                        + "下滑未到顶部不自动展开 方向=下滑 是否顶部=false dy="
                         + dyPx + "px " + measured + " 原生栏="
                         + (measuredHostVisible(h.bar) ? "显示" : "藏")
-                        + " Dock=" + (h.collapsed ? "保持收成圆" : "保持展开"));
+                        + " Dock前=" + dockBefore
+                        + " Dock后=" + (h.collapsed ? "保持收成圆" : "保持展开")
+                        + " 展开原因前=" + expandReasonBefore);
             }
             return true;
         }
         h.scrollCollapsed = up;
         h.scrollDirectionSeen = true;
         h.scrollEntryExpanded = false;
-        if (up) h.scrollCollapseReason = "上滑";
+        if (up) {
+            h.scrollCollapseReason = "上滑";
+            // 首页上滑重新收圆后，旧的手动展开原因作废；之后下滑
+            // 没到顶按非手动展开处理，不误用上一次手动展开。
+            if (home) h.scrollExpandReason = "上滑收圆";
+        }
         if (!up) h.scrollExpandReason = "下滑";
         if (surface) {
             h.autoCollapseResetReason = up ? "Shorts上滑" : "Shorts下滑展开";
@@ -1658,8 +1788,9 @@ public final class UnifiedDock {
         }
         if (h == null || h.layer == null || !h.scrollCollapsed) return 0;
         boolean surface = scrollSurfaceSignalVisible();
-        boolean channel = collapseSignalVisible();
-        boolean home = h.selected == 0 && !surface && !channel;
+        boolean channel = effectiveChannel(h);
+        boolean home = h.selected == 0 && !surface && !channel
+                && !h.homeChannelSession;
         if (!home || h.externalHidden || noCollapseSignalVisible()
                 || hideSignalVisible()) return 0;
         if (downStartAt > 0 && h.homeTopDownStartAt != downStartAt) {
@@ -1716,11 +1847,13 @@ public final class UnifiedDock {
         }
         if (h == null || h.layer == null || !h.scrollCollapsed) return false;
         boolean surface = scrollSurfaceSignalVisible();
-        boolean channel = collapseSignalVisible();
-        boolean home = h.selected == 0 && !surface && !channel;
+        boolean channel = effectiveChannel(h);
+        boolean home = h.selected == 0 && !surface && !channel
+                && !h.homeChannelSession;
         boolean shortsChannel = channel && h.channelFromShorts && !surface;
-        boolean homeChannel = channel && !h.channelFromShorts && !surface
-                && h.selected == 0;
+        boolean homeChannel = channel && !surface
+                && (h.homeChannelSession
+                        || (!h.channelFromShorts && h.selected == 0));
         if ((!home && !shortsChannel && !homeChannel) || noCollapseSignalVisible()
                 || hideSignalVisible() || h.externalHidden) return false;
         String source = scrollSource(h, surface, channel);
@@ -1874,17 +2007,54 @@ public final class UnifiedDock {
     }
 
 
-    /** 当前别人主页页头 View：含订阅信号、层级最深的已登记页头。 */
+    /** ancestor 里有没有显示中的别人主页订阅信号。 */
+    private static boolean containsShownCollapseSignal(View ancestor) {
+        synchronized (COLLAPSE_SIGNALS) {
+            for (View sig : COLLAPSE_SIGNALS) {
+                if (sig == null || !sig.isAttachedToWindow() || !sig.isShown()
+                        || (sig instanceof ViewGroup
+                                && ((ViewGroup) sig).getChildCount() <= 0)) {
+                    continue;
+                }
+                View cur = sig;
+                for (int i = 0; i < 32 && cur != null; i++) {
+                    if (cur == ancestor) return true;
+                    Object par = cur.getParent();
+                    cur = par instanceof View ? (View) par : null;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * 首页别人主页有效在场：订阅信号在场，或会话已锁存且页头
+     * 还显示中。页头折叠时订阅信号可能闪断，旧法一闪断就掉回
+     * 首页判据（首页列表在顶部就展开）或普通别人主页下滑直接
+     * 展开，真机看起来还是上一版往下滑一点就识别顶部。
+     */
+    private static boolean effectiveChannel(Holder h) {
+        if (collapseSignalVisible()) return true;
+        return h != null && h.homeChannelSession
+                && bestChannelHeaderView() != null;
+    }
+
+    /**
+     * 当前别人主页页头 View：必须显示中，优先含显示中订阅信号、
+     * 层级最深的已登记页头。旧法不看 isShown，可能量到后台
+     * 保留页的静态页头，基准和当前值永远一样、永远判顶部。
+     */
     private static View bestChannelHeaderView() {
         synchronized (SCROLL_TOP_HEADER_SIGNALS) {
             View best = null;
             int bestDepth = -1;
             boolean bestContains = false;
             for (View v : SCROLL_TOP_HEADER_SIGNALS) {
-                if (v == null || !v.isAttachedToWindow() || v.getHeight() <= 0) {
+                if (v == null || !v.isAttachedToWindow() || !v.isShown()
+                        || v.getHeight() <= 0) {
                     continue;
                 }
-                boolean contains = containsCollapseSignal(v);
+                boolean contains = containsShownCollapseSignal(v);
                 int depth = 0;
                 Object par = v.getParent();
                 while (par instanceof View && depth < 32) {
@@ -1904,41 +2074,90 @@ public final class UnifiedDock {
 
     /**
      * 记别人主页页头初始基准。刚进入的初始状态就是顶部，只在
-     * 进入/页头信号出现时记，滑动后量测不许补记，免得把已经
-     * 离开顶部一点的位置当成初始顶部。force=true 是新进一页，
-     * 先清旧基准；页头还没布局好就下一帧再记一次。
+     * 进入后短窗口内、还没滑过方向时记；滑动后或进入太久才
+     * 出现的页头不许补记，免得把已经离开顶部一点的位置当成
+     * 初始顶部（基准缺失就按没到顶并记警告）。force=true 是
+     * 新进一页，先清旧基准；页头还没布局好有界逐帧重试。
      */
     private static void captureChannelHeaderBaseline(Holder h, String reason,
             boolean force) {
+        captureChannelHeaderBaseline(h, reason, force, 0);
+    }
+
+    private static void captureChannelHeaderBaseline(Holder h, String reason,
+            boolean force, int attempt) {
         if (h == null || !h.live) return;
         if (force) {
+            h.channelHeaderBaselineGen++;
             h.channelHeaderBaselineView = null;
             h.channelHeaderBaselineSet = false;
+            h.channelHeaderBaselineAt = 0L;
+            h.channelHeaderBaselineReason = "";
         }
         if (h.channelHeaderBaselineSet) return;
+        long now = SystemClock.uptimeMillis();
+        boolean late = h.homeChannelEnteredAt > 0
+                && now - h.homeChannelEnteredAt > 2000L;
+        if (h.scrollDirectionSeen || late) {
+            Glass.warn(spec.label() + ":首页别人主页页头初始基准没记上，"
+                    + "按没到顶处理 原因=" + reason
+                    + " 已滑方向=" + h.scrollDirectionSeen
+                    + " 进入后毫秒=" + (h.homeChannelEnteredAt > 0
+                            ? now - h.homeChannelEnteredAt : -1)
+                    + " 页头信号=" + (bestChannelHeaderView() != null
+                            ? "显示中" : "没实测到"));
+            return;
+        }
         View header = bestChannelHeaderView();
-        if (header == null || !header.isShown()) {
-            if (h.layer != null) {
-                h.layer.view().post(() -> {
-                    if (h.live && collapseSignalVisible()) {
-                        captureChannelHeaderBaseline(h, reason + "下一帧", false);
+        int[] loc = new int[2];
+        boolean onScreen = false;
+        if (header != null) {
+            header.getLocationOnScreen(loc);
+            int decorBottom = Integer.MAX_VALUE;
+            if (h.decor != null && h.decor.getHeight() > 0) {
+                int[] decorLoc = new int[2];
+                h.decor.getLocationOnScreen(decorLoc);
+                decorBottom = decorLoc[1] + h.decor.getHeight();
+            }
+            onScreen = loc[1] < decorBottom
+                    && loc[1] + header.getHeight() > 0;
+        }
+        if (header == null || !onScreen) {
+            if (attempt < 30 && h.layer != null) {
+                final int gen = h.channelHeaderBaselineGen;
+                h.layer.view().postOnAnimation(() -> {
+                    if (h.live && gen == h.channelHeaderBaselineGen
+                            && h.homeChannelSession) {
+                        captureChannelHeaderBaseline(h, reason, false,
+                                attempt + 1);
                     }
                 });
+            } else {
+                Glass.warn(spec.label() + ":首页别人主页页头初始基准没记上，"
+                        + "按没到顶处理 原因=" + reason
+                        + " 重试帧=" + attempt
+                        + " 页头信号=" + (header == null
+                                ? "没实测到" : "不在屏幕内"));
             }
             return;
         }
-        int[] loc = new int[2];
-        header.getLocationOnScreen(loc);
         h.channelHeaderBaselineView = header;
         h.channelHeaderInitialTop = loc[1];
         h.channelHeaderInitialHeight = header.getHeight();
         h.channelHeaderInitialBottom = loc[1] + header.getHeight();
         h.channelHeaderBaselineSet = true;
+        h.channelHeaderBaselineAt = now;
+        h.channelHeaderBaselineReason = reason;
         String sigId = "?";
         try { sigId = header.getResources().getResourceEntryName(header.getId()); }
         catch (Throwable ignored) {}
         Glass.log(spec.label() + ":首页别人主页页头初始基准 原因=" + reason
                 + " 页头id=" + sigId + " 类=" + header.getClass().getName()
+                + " 显示中=true 含显示中订阅信号="
+                + containsShownCollapseSignal(header)
+                + " 进入后毫秒=" + (h.homeChannelEnteredAt > 0
+                        ? now - h.homeChannelEnteredAt : -1)
+                + " 重试帧=" + attempt
                 + " 初始顶边=" + h.channelHeaderInitialTop
                 + " 初始底边=" + h.channelHeaderInitialBottom
                 + " 初始高=" + h.channelHeaderInitialHeight
@@ -2021,6 +2240,10 @@ public final class UnifiedDock {
                 || h.channelHeaderBaselineView != header) {
             Glass.warn(spec.label() + ":首页别人主页页头初始基准缺失，"
                     + "按没到顶处理 页头id=" + sigId
+                    + " 基准已记=" + (h != null && h.channelHeaderBaselineSet)
+                    + " 基准同一页头=" + (h != null
+                            && h.channelHeaderBaselineView == header)
+                    + " 会话锁存=" + (h != null && h.homeChannelSession)
                     + " 页头顶边=" + top + " 页头底边=" + bottom
                     + " 页头高=" + height + " 顶栏小频道名=" + title);
             return " 页头id=" + sigId + " 页头顶边=" + top
@@ -2037,6 +2260,8 @@ public final class UnifiedDock {
                 && (parentGap == Integer.MIN_VALUE || Math.abs(parentGap) <= 2)
                 && !titleShown;
         return " 页头id=" + sigId
+                + " 基准原因=" + h.channelHeaderBaselineReason
+                + " 会话锁存=" + h.homeChannelSession
                 + " 页头初始顶边=" + h.channelHeaderInitialTop
                 + " 页头顶边=" + top + " 页头顶边差=" + topGap + "px"
                 + " 页头初始底边=" + h.channelHeaderInitialBottom
@@ -2424,7 +2649,7 @@ public final class UnifiedDock {
         h.hostVisible = measuredHostVisible(h.bar);
         boolean scrollHost = spec != null && spec.scrollDirectionCollapse();
         boolean surface = scrollSurfaceSignalVisible();
-        boolean channel = collapseSignalVisible();
+        boolean channel = effectiveChannel(h);
         boolean panelOpen = noCollapseSignalVisible();
         if (scrollHost) {
             // 进/出 Shorts 界面、进/出别人主页都清滑动状态：刚进去
@@ -2442,25 +2667,37 @@ public final class UnifiedDock {
                             && now - h.shortsTouchAt <= 3000L;
                     h.channelFromShorts = surface || h.selected == 1
                             || touchFromShorts;
+                    h.homeChannelSession = !h.channelFromShorts
+                            && !surface && h.selected == 0;
+                    h.homeChannelEnteredAt = h.homeChannelSession ? now : 0L;
                     Glass.log(spec.label() + ":别人主页进入 来源="
-                            + (h.channelFromShorts ? "Shorts别人主页" : "非Shorts别人主页")
+                            + (h.homeChannelSession ? "首页别人主页"
+                                    : h.channelFromShorts ? "Shorts别人主页"
+                                    : "非Shorts别人主页")
                             + " 选中格=" + h.selected + " Shorts根层=" + surface
                             + " Shorts触摸落下=" + touchFromShorts
                             + " Dock=刚进入展开"
                             + (h.channelFromShorts
                                     ? "，上滑收圆，下滑划到顶部才展开" : ""));
                     h.shortsTouchAt = 0L;
+                    resetScrollCollapse(h, true);
                     // 刚进入别人主页的初始状态就是顶部：立刻记页头
                     // 初始顶边/底边/高度作基准，之后下滑一点离开
-                    // 初始位置就没到顶，不等分类栏贴顶。
-                    captureChannelHeaderBaseline(h, "刚进入别人主页", true);
+                    // 初始位置就没到顶，不等分类栏贴顶。只给首页
+                    // 来源记，Shorts 来源规则不变。
+                    if (h.homeChannelSession) {
+                        captureChannelHeaderBaseline(h, "刚进入别人主页", true);
+                    }
                 } else {
                     h.channelFromShorts = false;
+                    h.homeChannelSession = false;
+                    h.homeChannelEnteredAt = 0L;
                     h.shortsTouchAt = 0L;
+                    h.channelHeaderBaselineGen++;
                     h.channelHeaderBaselineView = null;
                     h.channelHeaderBaselineSet = false;
+                    resetScrollCollapse(h, false);
                 }
-                resetScrollCollapse(h, channel);
             }
             // 首页/别人主页方向状态和原生栏对账：上滑后原生栏藏掉记一笔，
             // 原生栏再回来（下滑/回顶）就清方向状态，后面继续跟原生走。
@@ -2527,7 +2764,8 @@ public final class UnifiedDock {
             // 顶部特例两个：刚切换或刚进入保持展开，上滑收圆；
             // Shorts 本身和非 Shorts 来源别人主页下滑展开，首页和
             // Shorts 来源别人主页下滑不自动展开、列表滑回最顶部才
-            // 自动展开；点圆手动展开后下滑又收圆（到顶除外）。
+            // 自动展开；首页点圆手动展开后下滑保持展开，别人主页
+            // 点圆手动展开后下滑又收圆（到顶除外）。
             // Shorts 界面
             // 和已实测到方向时以方向状态为准；还没滑过且原生栏藏着的
             // 首页/普通页仍按原生藏栏收圆，不把展开带进普通视频页。
@@ -2569,7 +2807,10 @@ public final class UnifiedDock {
     private static void showDock(Holder h) {
         if (h.layer == null) return;
         h.layer.view().setVisibility(View.VISIBLE);
-        h.layer.view().setAlpha(1f);
+        if (!h.externalRestoreAnimating) {
+            h.layer.view().setAlpha(1f);
+            h.layer.view().setTranslationY(0f);
+        }
         if (h.shield != null) h.shield.setVisibility(View.VISIBLE);
     }
 

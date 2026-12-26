@@ -127,6 +127,11 @@ final class InstagramPlus {
     private static long handoffAt;
     private static long hideAt;
     private static long closeSignalAt;
+    private static long closeStartAt;
+    private static long restoreStartAt;
+    private static long menuGoneAt;
+    private static boolean restoring;
+    private static String restoreWhy = "";
     private static long optionClickedAt;
     private static WeakReference<View> hookViewRef;
     private static boolean warnedNoEvidence;
@@ -251,6 +256,7 @@ final class InstagramPlus {
                                 && InstagramSpec.PKG.equals(
                                         ((Activity) self).getPackageName())) {
                             closeSignalAt = SystemClock.uptimeMillis();
+                            maybeBeginNativeRestore("返回键按下，菜单关闭开始");
                             scheduleCheck(generation, 0L);
                             scheduleCheck(generation, 120L);
                         }
@@ -285,6 +291,7 @@ final class InstagramPlus {
         boolean any = false;
         any |= hookFragmentLifecycle("onViewCreated",
                 new Class<?>[]{android.view.View.class, android.os.Bundle.class});
+        any |= hookFragmentLifecycle("onPause", new Class<?>[0]);
         any |= hookFragmentLifecycle("onDestroyView", new Class<?>[0]);
         if (any) {
             InstagramLog.keyOnce("plus-menu-hook", "Instagram:加号菜单钩子已挂上"
@@ -304,6 +311,10 @@ final class InstagramPlus {
                 Object self = chain.getThisObject();
                 boolean isBottomSheet = self != null
                         && bottomSheetFragmentClass.isInstance(self);
+                if (isBottomSheet && "onPause".equals(name)) {
+                    try { onMenuFragmentPause(self); }
+                    catch (Throwable ignored) {}
+                }
                 if (isBottomSheet && "onDestroyView".equals(name)) {
                     try { onMenuFragmentDestroyView(self); }
                     catch (Throwable ignored) {}
@@ -474,6 +485,14 @@ final class InstagramPlus {
                 + " Dock确认维持全藏");
     }
 
+    /** 菜单 Fragment onPause 是关闭动画开始附近的原生信号。 */
+    private static void onMenuFragmentPause(Object fragment) {
+        if (!hookConfirmed || hookFragmentRef == null
+                || hookFragmentRef.get() != fragment || !hidden) return;
+        closeSignalAt = SystemClock.uptimeMillis();
+        maybeBeginNativeRestore("BottomSheetFragment onPause，菜单关闭开始");
+    }
+
     private static void onMenuFragmentDestroyView(Object fragment) {
         if (!hookConfirmed || hookFragmentRef == null
                 || hookFragmentRef.get() != fragment) return;
@@ -481,6 +500,10 @@ final class InstagramPlus {
         hookConfirmed = false;
         if (!hidden) return;
         closeSignalAt = SystemClock.uptimeMillis();
+        if (restoring) {
+            noteMenuGone("BottomSheetFragment onDestroyView");
+            return;
+        }
         Evidence cev = immediateCreationEvidence();
         boolean option = optionClickedAt > 0
                 && closeSignalAt - optionClickedAt < 2000L;
@@ -755,6 +778,11 @@ final class InstagramPlus {
         candidateLogs = 0;
         hideAt = now;
         closeSignalAt = 0L;
+        closeStartAt = 0L;
+        restoreStartAt = 0L;
+        menuGoneAt = 0L;
+        restoring = false;
+        restoreWhy = "";
         optionClickedAt = 0L;
         synchronized (BASELINE_CANDIDATES) {
             BASELINE_CANDIDATES.clear();
@@ -804,6 +832,10 @@ final class InstagramPlus {
     private static void check(int gen) {
         if (!hidden || gen != generation) return;
         long now = SystemClock.uptimeMillis();
+        if (restoring) {
+            if (menuEvidence() == null) noteMenuGone("菜单证据消失");
+            return;
+        }
         if (phase == PHASE_HANDOFF) {
             Evidence cev = creationEvidence();
             if (cev != null) {
@@ -911,7 +943,130 @@ final class InstagramPlus {
         }
     }
 
+    private static boolean maybeBeginNativeRestore(String closeSource) {
+        if (!hidden || restoring || phase != PHASE_MENU) return false;
+        long now = SystemClock.uptimeMillis();
+        boolean option = optionClickedAt > 0 && now - optionClickedAt < 2000L;
+        Activity cur = currentActivity;
+        boolean newActivity = cur != null && clickActivity != null
+                && cur != clickActivity;
+        if (option || newActivity) {
+            InstagramLog.key("Instagram:加号关闭开始但不提前恢复Dock 原因="
+                    + (option ? "已实测点菜单选项进创建页" : "新Activity已出现")
+                    + " 关闭信号=" + closeSource);
+            return false;
+        }
+        if (closeStartAt == 0L) closeStartAt = now;
+        beginAnimatedRestore("普通关菜单/返回，" + closeSource);
+        return true;
+    }
+
+    private static void beginAnimatedRestore(String why) {
+        if (!hidden || restoring) return;
+        long now = SystemClock.uptimeMillis();
+        if (closeStartAt == 0L) closeStartAt = closeSignalAt > 0 ? closeSignalAt : now;
+        restoring = true;
+        restoreWhy = why;
+        restoreStartAt = now;
+        float density = barRef == null ? 3f
+                : barRef.getResources().getDisplayMetrics().density;
+        InstagramHidden.restorePlusAnimated(barRef, 300L, 28f * density);
+        InstagramLog.key("Instagram:加号菜单关闭开始 Dock动画恢复开始 原因=" + why
+                + " 关闭开始时刻=" + closeStartAt
+                + " Dock恢复开始时刻=" + restoreStartAt
+                + " 关闭到恢复开始延迟=" + (restoreStartAt - closeStartAt) + "ms"
+                + " 菜单消失时刻=" + (menuGoneAt > 0 ? menuGoneAt : "未消失")
+                + " 动画=淡入+从下方28dp上移300ms"
+                + " 恢复方式=关闭过程同动画恢复（不等证据消失后跳出）");
+        final int gen = generation;
+        ViewGroup decor = decorRef;
+        if (decor != null) {
+            decor.postDelayed(() -> finishAnimatedRestore(gen), 320L);
+            decor.postDelayed(() -> check(gen), 60L);
+            decor.postDelayed(() -> check(gen), 180L);
+            decor.postDelayed(() -> check(gen), 300L);
+        } else {
+            finishAnimatedRestore(gen);
+        }
+    }
+
+    private static void noteMenuGone(String source) {
+        if (menuGoneAt > 0) return;
+        menuGoneAt = SystemClock.uptimeMillis();
+        InstagramLog.key("Instagram:加号菜单消失 来源=" + source
+                + " 菜单消失时刻=" + menuGoneAt
+                + " 关闭开始到菜单消失="
+                + (closeStartAt > 0 ? (menuGoneAt - closeStartAt) + "ms" : "未知")
+                + " Dock恢复开始到菜单消失="
+                + (restoreStartAt > 0 ? (menuGoneAt - restoreStartAt) + "ms" : "未开始"));
+    }
+
+    private static void finishAnimatedRestore(int gen) {
+        if (!restoring || gen != generation) return;
+        long now = SystemClock.uptimeMillis();
+        if (menuGoneAt == 0L && menuEvidence() == null) {
+            noteMenuGone("动画结束复查证据消失");
+        }
+        if (menuGoneAt == 0L && now - restoreStartAt < 900L) {
+            ViewGroup decor = decorRef;
+            if (decor != null) {
+                decor.postDelayed(() -> finishAnimatedRestore(gen), 120L);
+                return;
+            }
+        }
+        if (menuGoneAt == 0L) {
+            restoring = false;
+            InstagramHidden.set(barRef, InstagramHidden.SOURCE_PLUS, true);
+            Glass.warn("Instagram:加号动画恢复后900ms菜单证据还在，"
+                    + "Dock重新全藏防误露 原因=" + restoreWhy
+                    + " 证据=" + evidenceDesc);
+            closeStartAt = 0L;
+            restoreStartAt = 0L;
+            restoreWhy = "";
+            scheduleCheck(generation, 120L);
+            return;
+        }
+        long hiddenMs = hideAt > 0 ? restoreStartAt - hideAt : -1L;
+        hidden = false;
+        restoring = false;
+        touchTriggered = false;
+        phase = PHASE_MENU;
+        generation++;
+        evidenceSeen = false;
+        weakSince = 0;
+        InstagramLog.key("Instagram:加号菜单关闭 Dock恢复完成 原因=" + restoreWhy
+                + " 关闭开始时刻=" + closeStartAt
+                + " Dock恢复开始时刻=" + restoreStartAt
+                + " 菜单消失时刻=" + menuGoneAt
+                + " 恢复完成时刻=" + now
+                + " 关闭到恢复开始延迟=" + (restoreStartAt - closeStartAt) + "ms"
+                + " 全藏时长=" + hiddenMs + "ms 恢复方式=原生感动画恢复");
+        closeSignalAt = 0L;
+        closeStartAt = 0L;
+        restoreStartAt = 0L;
+        menuGoneAt = 0L;
+        restoreWhy = "";
+        optionClickedAt = 0L;
+        hideAt = 0L;
+    }
+
     private static void restore(String why) {
+        if (restoring) {
+            noteMenuGone(why);
+            return;
+        }
+        boolean ordinary = why.contains("普通关菜单")
+                || why.contains("创建页证据消失")
+                || why.contains("切tab");
+        if (ordinary) {
+            if (closeStartAt == 0L) {
+                closeStartAt = closeSignalAt > 0
+                        ? closeSignalAt : SystemClock.uptimeMillis();
+            }
+            if (menuGoneAt == 0L) menuGoneAt = SystemClock.uptimeMillis();
+            beginAnimatedRestore(why + "（关闭开始信号没实测到，证据消失时动画恢复兜底）");
+            return;
+        }
         long now = SystemClock.uptimeMillis();
         long closeDelay = closeSignalAt > 0 ? now - closeSignalAt : -1L;
         long hiddenMs = hideAt > 0 ? now - hideAt : -1L;
@@ -922,18 +1077,18 @@ final class InstagramPlus {
         evidenceSeen = false;
         weakSince = 0;
         InstagramHidden.set(barRef, InstagramHidden.SOURCE_PLUS, false);
-        String line = "Instagram:加号菜单关闭 Dock恢复打开前状态 原因=" + why
+        InstagramLog.key("Instagram:加号菜单关闭 Dock恢复打开前状态 原因=" + why
                 + " 隐藏时刻=" + hideAt + " 关闭/返回时刻=" + closeSignalAt
                 + " 恢复时刻=" + now + " 关闭到恢复延迟=" + closeDelay + "ms"
-                + " 全藏时长=" + hiddenMs + "ms"
-                + (why.contains("没实测到") || why.contains("弱候选")
-                        ? " 恢复方式=兜底恢复" : " 恢复方式=即时恢复");
-        InstagramLog.key(line);
+                + " 全藏时长=" + hiddenMs + "ms 恢复方式=兜底恢复");
         if (closeDelay > 350L) {
             Glass.warn("Instagram:加号菜单返回恢复慢 关闭到恢复延迟="
                     + closeDelay + "ms 原因=" + why);
         }
         closeSignalAt = 0L;
+        closeStartAt = 0L;
+        restoreStartAt = 0L;
+        menuGoneAt = 0L;
         optionClickedAt = 0L;
         hideAt = 0L;
     }

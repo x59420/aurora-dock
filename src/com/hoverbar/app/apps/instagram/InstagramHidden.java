@@ -39,6 +39,26 @@ final class InstagramHidden {
         }
     }
 
+    /** 只放加号这一份并带动画恢复；文案来源还藏着时不动画、不露 Dock。 */
+    static synchronized void restorePlusAnimated(View bar, long durationMs,
+                                                 float fromTranslationYPx) {
+        if (bar != null) barRef = bar;
+        boolean changed = SOURCES.remove(SOURCE_PLUS);
+        if (barRef != null && SOURCES.isEmpty()) {
+            UnifiedDock.restoreExternalHiddenAnimatedExternal(
+                    barRef, durationMs, fromTranslationYPx);
+        } else if (barRef != null) {
+            UnifiedDock.setExternalHiddenExternal(barRef, true);
+        }
+        if (changed) {
+            Glass.log("Instagram:全藏记账 来源=" + SOURCE_PLUS
+                    + " 状态=放 仍藏来源="
+                    + (SOURCES.isEmpty() ? "无" : SOURCES.toString())
+                    + " Dock=" + (SOURCES.isEmpty()
+                            ? "动画恢复" : "继续全藏"));
+        }
+    }
+
     static synchronized boolean isHiddenBy(String source) {
         return SOURCES.contains(source);
     }

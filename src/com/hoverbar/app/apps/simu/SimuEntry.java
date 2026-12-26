@@ -12,6 +12,7 @@ public final class SimuEntry {
     private SimuEntry() {}
 
     public static void install(String pkg, ClassLoader cl) {
+        SimuBaseColor.installWindowHook();
         UnifiedDock.install(pkg, cl, SimuSpec.INSTANCE);
     }
 

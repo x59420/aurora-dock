@@ -419,6 +419,8 @@ class IsoOverlay private constructor(
     private var backdropSuppressedState by mutableStateOf(false)
     /** 当前 backdrop 位图带真视频帧：优先画位图合成，painter 画不进视频面。 */
     private var backdropVideoState by mutableStateOf(false)
+    /** 采样保活（只 YouTube Shorts 开）：采样失效直透无模糊时短间隔重新挂。 */
+    private var backdropKeepAliveState by mutableStateOf(false)
     private var labels by mutableStateOf<List<String>>(emptyList())
     private var icons by mutableStateOf<List<ImageBitmap?>>(emptyList())
     /** 同一批格子的「原生实心」版（选中 / 拖动跟随那一格用它）。 */
@@ -631,6 +633,8 @@ class IsoOverlay private constructor(
                     onFanToggle = { onFanToggle.run() },
                     hostPainter = if (backdropSuppressedState) null else hostPainter,
                     backdropVideo = backdropVideoState,
+                    backdropKeepAlive = backdropKeepAliveState,
+                    onBackdropLog = { line -> log(line) },
                     onDrawn = {
                         if (drawn.compareAndSet(false, true)) log("玻璃已绘制(格子=" + labels.size + ")")
                     }
@@ -834,6 +838,12 @@ class IsoOverlay private constructor(
     }
 
     /** 视频页停采开关：停的时候 painter 不再把视频面画成黑块进 backdrop。 */
+    /** 采样保活开关（只 YouTube Shorts 推 true，其它家不调用）。 */
+    fun setBackdropKeepAlive(keepAlive: Boolean) {
+        if (disposed) return
+        if (backdropKeepAliveState != keepAlive) backdropKeepAliveState = keepAlive
+    }
+
     fun setBackdropSuppressed(suppressed: Boolean) {
         if (disposed) return
         if (backdropSuppressedState != suppressed) backdropSuppressedState = suppressed
@@ -1020,6 +1030,8 @@ private fun GlassSurface(
     iconBounceEnabled: Boolean = false,
     hostPainter: Consumer<android.graphics.Canvas>?,
     backdropVideo: Boolean = false,
+    backdropKeepAlive: Boolean = false,
+    onBackdropLog: (String) -> Unit = {},
     onTabClick: (Int) -> Unit,
     onDragLog: (String) -> Unit = {},
     onPlusClick: () -> Unit,
@@ -1091,9 +1103,15 @@ private fun GlassSurface(
     // 就永久停用 painter，只剩位图路，采样回退没模糊再也不恢复。
     // 停 5 秒后重试，宿主树稳了自动恢复实时路。
     val painterBrokenAt = remember(hostPainter) { java.util.concurrent.atomic.AtomicLong(0L) }
+    val painterFailed = remember(hostPainter) {
+        java.util.concurrent.atomic.AtomicBoolean(false)
+    }
     fun painterOk(): Boolean {
         val at = painterBrokenAt.get()
-        return at == 0L || android.os.SystemClock.uptimeMillis() - at > 5000L
+        // 保活家（YouTube Shorts）采样失效后 120ms 就重试重新挂采样；
+        // 旧法停 5 秒，期间玻璃没模糊没折射、直接透出后面视频原画面。
+        val retryMs = if (backdropKeepAlive) 120L else 5000L
+        return at == 0L || android.os.SystemClock.uptimeMillis() - at > retryMs
     }
 
     val backdrop = rememberLayerBackdrop(onDraw = {
@@ -1141,8 +1159,14 @@ private fun GlassSurface(
                     painter.accept(native)
                     native.restoreToCount(save)
                 }
-            } catch (_: Throwable) {
+                if (backdropKeepAlive && painterFailed.compareAndSet(true, false)) {
+                    onBackdropLog("Shorts采样恢复（重新挂上采样，玻璃恢复模糊折射）")
+                }
+            } catch (t: Throwable) {
                 painterBrokenAt.set(android.os.SystemClock.uptimeMillis())
+                if (backdropKeepAlive && painterFailed.compareAndSet(false, true)) {
+                    onBackdropLog("Shorts采样失效（玻璃直透无模糊，重新挂采样重试） $t")
+                }
                 val frame = image.value
                 if (frame != null && size.width > 0f && size.height > 0f) {
                     drawImage(
@@ -1404,7 +1428,10 @@ private fun GlassSurface(
                     // 每一帧都重新录一次这一条：内容在滚、视频在动，图层必须跟着重录。
                     // 只读 tick 不改状态，所以只会重绘、不会触发重组。
                     .drawWithContent {
-                        if (hostPainter != null && painterOk()) frameTick
+                        // 保活家失效期间也读 tick：旧法 painterOk=false 时
+                        // 不读 tick、重录不再触发，直透无模糊的那帧被钉住。
+                        if (hostPainter != null
+                                && (painterOk() || backdropKeepAlive)) frameTick
                         drawContent()
                     }
                     .layerBackdrop(backdrop)

@@ -69,6 +69,7 @@ public final class IsoDock implements DockLayer {
     private final Method setBackdropVideoMethod;
     private final Method clearBackdropMethod;
     private final Method setBackdropSuppressedMethod;
+    private final Method setBackdropKeepAliveMethod;
     private final Method setTabsMethod;
     private final Method setTabFillsMethod;
     private final Method setTabAvatarsMethod;
@@ -116,6 +117,12 @@ public final class IsoDock implements DockLayer {
         } catch (Throwable ignored) {
         }
         this.setBackdropSuppressedMethod = suppressed;
+        Method keepAlive = null;
+        try {
+            keepAlive = iso.getMethod("setBackdropKeepAlive", boolean.class);
+        } catch (Throwable ignored) {
+        }
+        this.setBackdropKeepAliveMethod = keepAlive;
         this.setTabsMethod = iso.getMethod("setTabs", String[].class, Bitmap[].class, int.class);
         this.setTabFillsMethod = iso.getMethod("setTabFills", Bitmap[].class, boolean[].class);
         Method avatars = null;
@@ -448,6 +455,12 @@ public final class IsoDock implements DockLayer {
     public void setBackdropSuppressed(boolean suppressed) {
         if (setBackdropSuppressedMethod == null) return;
         invoke(setBackdropSuppressedMethod, "setBackdropSuppressed", suppressed);
+    }
+
+    @Override
+    public void setBackdropKeepAlive(boolean keepAlive) {
+        if (setBackdropKeepAliveMethod == null) return;
+        invoke(setBackdropKeepAliveMethod, "setBackdropKeepAlive", keepAlive);
     }
 
     /** 隐藏玻璃背景 / 深浅模式：玻璃浓淡固定为默认那一档。 */

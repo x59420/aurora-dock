@@ -604,7 +604,12 @@ public final class MuseDockController {
                         }
                     }
                 };
+                final java.util.concurrent.atomic.AtomicBoolean painterLogged =
+                        new java.util.concurrent.atomic.AtomicBoolean();
                 Consumer<android.graphics.Canvas> panelPainter = canvas -> {
+                    if (painterLogged.compareAndSet(false, true)) {
+                        Glass.log("Muse:对话框玻璃采样已挂 面板backdrop开始采宿主画面");
+                    }
                     Holder hh = href[0];
                     if (hh != null && hh.live) {
                         paintHostExcluding(root, hh, canvas);
@@ -777,6 +782,30 @@ public final class MuseDockController {
                         local.offset(-loc[0], -loc[1]);
                     }
                     h.glassUnderlay.setGlassPanel(local, radii);
+                    MuseComposerGlass.notePanelPushed(local);
+                    if (local.width() > 0 && local.height() > 0) {
+                        final Rect pushed = new Rect(local);
+                        MAIN.postDelayed(new Runnable() {
+                            @Override public void run() {
+                                if (h.live && MuseComposerGlass.fresh()
+                                        && !MuseComposerGlass.panelActive()) {
+                                    Glass.warnOnce("muse-glass-panel-nodraw",
+                                            "Muse:对话框玻璃面板推了但没画出回报 矩形="
+                                                    + pushed.left + "," + pushed.top
+                                                    + "-" + pushed.right + ","
+                                                    + pushed.bottom
+                                                    + " underlay在窗口="
+                                                    + h.glassUnderlay.view()
+                                                            .isAttachedToWindow()
+                                                    + " 可见=" + h.glassUnderlay.view()
+                                                            .getVisibility()
+                                                    + " 尺寸=" + h.glassUnderlay.view()
+                                                            .getWidth() + "x"
+                                                    + h.glassUnderlay.view().getHeight());
+                                }
+                            }
+                        }, 1200L);
+                    }
                 } catch (Throwable t) {
                     Glass.warnOnce("muse-glass-push",
                             "Muse:对话框玻璃面板推送失败 回退半透明 " + t);
@@ -801,12 +830,23 @@ public final class MuseDockController {
         }
     }
 
+    private static final java.util.concurrent.atomic.AtomicInteger
+            NAV_WRITEBACKS = new java.util.concurrent.atomic.AtomicInteger();
+
     /** 系统导航栏压透明（底色那一条），实测色值进日志。 */
     private static void applyTransparentNav(Activity act) {
         try {
             android.view.Window w = act.getWindow();
             if (w == null) return;
-            w.setNavigationBarColor(android.graphics.Color.TRANSPARENT);
+            int before = w.getNavigationBarColor();
+            if (before != android.graphics.Color.TRANSPARENT) {
+                int n = NAV_WRITEBACKS.incrementAndGet();
+                if (n == 1 || n % 20 == 0) {
+                    Glass.log("Muse:导航栏被写回不透明色 直接重压透明 第" + n
+                            + "次 原色=" + String.format("#%08X", before));
+                }
+                w.setNavigationBarColor(android.graphics.Color.TRANSPARENT);
+            }
             // 窗口底色也清掉：内容没铺到的底部那条不许露窗口黑底。
             try { w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(
                     android.graphics.Color.TRANSPARENT)); } catch (Throwable ignored) {}

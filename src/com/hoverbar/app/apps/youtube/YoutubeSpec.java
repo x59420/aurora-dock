@@ -18,9 +18,9 @@ import com.hoverbar.app.UnifiedDock;
  * 人在界面里上滑才收成圆，不许一进 Shorts 就直接收圆（以前扫描
  * 时期的旧逻辑，方向信号见 YoutubeScrollCollapse）。展开只有一个
  * 首页特例：Shorts 下滑展开恢复，首页下滑不自动展开，只有首页
- * 视频列表真正滑回最顶部才自动展开；点圆手动展开只是当下能用
- * 展开的 Dock，手动展开后只要下滑浏览就又收成圆（滑到顶部时
- * 按顶部规则展开），上滑也照常收圆。从 Shorts 进别人主页也按
+ * 视频列表真正滑回最顶部才自动展开；首页收成圆后点圆手动展开，
+ * 再下滑保持展开、不重新收圆，上滑照常收圆；非手动展开没到顶
+ * 下滑收圆/保持圆。从 Shorts 进别人主页也按
  * 顶部规则：刚进去不直接收圆，上滑收圆，下滑没划到别人主页列表
  * 顶部不自动展开，划到顶部才展开，点圆手动展开后下滑又收圆
  * （到顶除外）；首页等非 Shorts 来源别人主页和首页点进 Shorts
@@ -51,6 +51,8 @@ public final class YoutubeSpec implements UnifiedDock.Spec {
     @Override public boolean scrollDirectionCollapse() { return true; }
     /** 只在 Shorts 界面本身展开停留 30 秒自动收成圆。 */
     @Override public long scrollSurfaceAutoCollapseMs() { return 30_000L; }
+    /** Shorts 采样有些时候直接透出画面没模糊：采样失效短间隔重新挂。 */
+    @Override public boolean backdropKeepAlive() { return true; }
     /** 原生没有文字：不许拿格子无障碍描述顶标签。 */
     @Override public boolean noLabels() { return true; }
     /**
