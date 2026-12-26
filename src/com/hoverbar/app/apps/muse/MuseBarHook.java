@@ -603,7 +603,7 @@ public final class MuseBarHook {
      * 官方包 21.0.0.28.138 核对链：X/1Jm.A03 给组合局部
      * X/19G.A01 提供 60dp（栈里有非 A02 页时），根层原样转给
      * X/19G.A00，五页共用骨架 X/190.A00 读它作 contentBottomPadding
-     * 传给页面骨架 X/15Y；X/190.A00 第 31 参（第 5 个 boolean）为
+     * 传给页面骨架 X/15Y；X/190.A00 第 31 参（8 个 boolean 里第 6 个；34 参，旧版把 long 占的寄存器数 35 当参数个数，钩子永远挂不上）为
      * true 时骨架自己把 contentBottomPadding 置 0。只钩这一处、
      * 只在 Muse 替换生效时把该参置 true，内容铺到屏底、从 Dock
      * 后面过去；内容位置/高度算法不动，其它家不碰。日志记每页
@@ -618,7 +618,7 @@ public final class MuseBarHook {
             Method target = null;
             for (Method m : c.getDeclaredMethods()) {
                 Class<?>[] pt = m.getParameterTypes();
-                if ("A00".equals(m.getName()) && pt.length == 35
+                if ("A00".equals(m.getName()) && pt.length == 34
                         && pt[7].getName().endsWith(KEY_PARAM)
                         && pt[31] == boolean.class) {
                     target = m;
@@ -628,7 +628,7 @@ public final class MuseBarHook {
             if (target == null) {
                 Glass.warnOnce("muse-tabroot-nomethod",
                         "Muse:五页内容底部留白钩子找不到X.190.A00"
-                                + "（35参/第7参AuraTabRootNavKey/第31参boolean）"
+                                + "（34参/第7参AuraTabRootNavKey/第31参boolean）"
                                 + " 五页底色还在");
                 return;
             }
@@ -636,7 +636,7 @@ public final class MuseBarHook {
             Hooks.hook(target).intercept(chain -> {
                 Object[] args = chain.getArgs().toArray();
                 try {
-                    if (args != null && args.length == 35
+                    if (args != null && args.length == 34
                             && MuseDockController.suppressNative()) {
                         Object was = args[31];
                         args[31] = Boolean.TRUE;
@@ -728,15 +728,6 @@ public final class MuseBarHook {
                             new java.util.WeakHashMap<Object, Boolean>()));
     /** 当前页面内容层实测纯色（Compose Color long），真层日志对照用。 */
     private static volatile long LAST_PAGE_COLOR;
-    /**
-     * 铺满整屏的不透明纯色绘制节点（弱引用集）：整页层恒有 1 个；
-     * 内容层底铺到屏底后也是整屏，第 2 个出现才算内容真到屏底。
-     * 只数节点不看颜色同不同——同色不算通过（23:42 假话根源）。
-     */
-    private static final java.util.Set<Object> FULLSCREEN_NODES =
-            java.util.Collections.synchronizedSet(
-                    java.util.Collections.newSetFromMap(
-                            new java.util.WeakHashMap<Object, Boolean>()));
     private static final java.util.Map<Object, Object> NODE_ORIG_BRUSH =
             java.util.Collections.synchronizedMap(
                     new java.util.WeakHashMap<Object, Object>());
@@ -897,18 +888,14 @@ public final class MuseBarHook {
                     && rect.height() >= screenH * 0.5f) {
                 long c = ((Long) color).longValue();
                 if (rect.bottom >= screenH - 2) {
-                    FULLSCREEN_NODES.add(node);
-                    int layers = FULLSCREEN_NODES.size();
-                    if (layers >= 2 && BOTTOM_BASE_SEEN.add(
-                            "content-fullscreen|" + desc)) {
-                        Glass.log("Muse:五页底色真层复查通过"
-                                + " 内容层底=" + rect.bottom + "/" + screenH
-                                + " 露出底条=0px 整屏不透明层=" + layers
-                                + "个 " + desc);
-                    } else if (layers < 2 && BOTTOM_BASE_SEEN.add(
-                            "fullpage-only|" + desc)) {
-                        Glass.log("Muse:整页层在 内容层还没铺到屏底"
-                                + "（等内容层实测判底条） " + desc);
+                    // 整屏层数不作通过判据（2026-12-27 假话：凑够2个
+                    // 整屏节点就报复查通过露出0，紧接着内容层实测底
+                    // 2577 露出195px）。只记实测：这一层铺满整屏；
+                    // 底色去没去净只看内容层底停不停在屏底上方。
+                    if (BOTTOM_BASE_SEEN.add("fullpage|" + desc)) {
+                        Glass.log("Muse:整屏不透明层实测 底="
+                                + rect.bottom + "/" + screenH
+                                + "（不作底色去净判据） " + desc);
                     }
                     return true;
                 }
@@ -940,7 +927,7 @@ public final class MuseBarHook {
         if (brush == null && color instanceof Long
                 && ((Long) color).longValue() == 0L) {
             if (known && BOTTOM_BASE_SEEN.add("verified-strip|" + desc)) {
-                Glass.log("Muse:底部底色带复查通过（渐变已摘仍透明） "
+                Glass.log("Muse:渐变节点仍透明（只这一节点，不代表底色去净） "
                         + desc);
             }
             return true;
@@ -960,7 +947,7 @@ public final class MuseBarHook {
             } else if (known && brushColorsAllZero(brush)) {
                 // 已压过的渐变色标已全透明，不再改动=复查通过。
                 if (BOTTOM_BASE_SEEN.add("verified-brush|" + desc)) {
-                    Glass.log("Muse:底部底色带复查通过（渐变仍透明） " + desc);
+                    Glass.log("Muse:渐变节点仍透明（只这一节点，不代表底色去净） " + desc);
                 }
             } else {
                 // 拷贝仍认不出就摘掉渐变并把纯色压 0：节点绘制
@@ -987,7 +974,7 @@ public final class MuseBarHook {
             long cleared = clearAlpha(c);
             if (cleared == c) {
                 if (known && BOTTOM_BASE_SEEN.add("verified|" + desc)) {
-                    Glass.log("Muse:底部底色带复查通过（仍透明） " + desc);
+                    Glass.log("Muse:底色带节点仍透明（只这一节点，不代表底色去净） " + desc);
                 }
             } else {
                 if (!NODE_ORIG_COLOR.containsKey(node)) {

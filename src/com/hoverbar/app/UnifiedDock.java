@@ -150,16 +150,16 @@ public final class UnifiedDock {
          * 原生），底色层由本家机制逐层压透明。默认关，其它家行为不变。
          */
         default boolean pressTransparentBase() { return false; }
-        /**
-         * 拖动高亮低刷新（只丝目/腾讯先锋/YouTube/Instagram 四家开）：
-         * 图标像素没变复用旧图、数据没变整次不推、按下到松手后一段
-         * 时间冻结刷新、松手只延后补刷一次、不逐帧取选中动画、点格
-         * 目标格确认窗口内不许宿主旧选中把高亮推回。Muse 走自己的
-         * 控制器、本来就少刷新，不进这条；其它宿主默认关、行为不变。
-         */
-        default boolean lowRefreshDrag() { return false; }
         /** 格子容器 id（淘宝栏内套 TabWidget#tabs 五格）；null = 直接子格。 */
         default String cellContainerId() { return null; }
+        /** 本家标签读法（抖音 BottomTab 标题不在格内扫描范围）；null=用通用读法。 */
+        default String cellLabel(int index, View cell) { return null; }
+        /** 本家角标读法（>0数字/-1红点/0无）；null=用通用读法。 */
+        default Integer cellBadge(int index, View cell) { return null; }
+        /** 弹出型格（发布格：点开面板不切 tab，不许乐观选中污染原选中）。 */
+        default boolean popupSlot(int index) { return false; }
+        /** 本家点击目标（闲鱼发布键在壳里不在格子里）；null=点格子本身。 */
+        default View clickTarget(int index, View bar, View cell) { return null; }
         /** 选中格变化后回调（切页复查底色等本家机制）；默认什么都不做。 */
         default void onSelectedChanged(View bar, ViewGroup decor, int selected) {}
         /** Dock 拆除前回调（还原本家改过的层）；默认什么都不做。 */
@@ -258,7 +258,7 @@ public final class UnifiedDock {
         Rect lastTabs = new Rect();
         boolean dragging;
         boolean refreshPending;
-        // 低刷新四家记账：上次真推给渲染层的数据，没变就不重推。
+        // 全家统一拖动冻结记账：上次真推给渲染层的数据，没变就不重推。
         String[] lastLabels;
         int[] lastBadges;
         String[] lastBadgeTexts;
@@ -496,7 +496,7 @@ public final class UnifiedDock {
                     if (self instanceof View) {
                         Holder h = holderOfCell((View) self);
                         if (h != null) {
-                            // Reels 进入/离开不等低刷新延后补刷：原生格子
+                            // Reels 进入/离开不等延后补刷：原生格子
                             // setSelected(true) 当帧认选中格；进入只展开，
                             // 不收圆，上滑方向信号到了才收圆。
                             Object[] args = chain.getArgs().toArray();
@@ -833,7 +833,6 @@ public final class UnifiedDock {
             layer.view().bringToFront();
             layer.setOnDraggingChanged(dragging -> {
                 boolean nowDragging = Boolean.TRUE.equals(dragging);
-                if (lowRefresh(h)) {
                     // 按下瞬间就冻结并作废按下前已排队的刷新；松手回调
                     // 在切页回调之前先到（LiquidBottomTabs finally 先
                     // notifyDragging(false) 再 onSelected），所以松手后
@@ -847,16 +846,9 @@ public final class UnifiedDock {
                         h.dragFreezeUntilMs = Long.MAX_VALUE;
                     } else {
                         h.dragFreezeUntilMs =
-                                SystemClock.uptimeMillis() + LOW_REFRESH_RELEASE_FREEZE_MS;
-                        scheduleDelayedRefresh(h, LOW_REFRESH_RELEASE_FREEZE_MS);
+                                SystemClock.uptimeMillis() + DRAG_RELEASE_FREEZE_MS;
+                        scheduleDelayedRefresh(h, DRAG_RELEASE_FREEZE_MS);
                     }
-                    return;
-                }
-                h.dragging = nowDragging;
-                if (!h.dragging && h.refreshPending) {
-                    h.refreshPending = false;
-                    refreshSoon(h);
-                }
             });
         } catch (Throwable t) {
             Glass.warn(spec.label() + ":玻璃层挂不上窗口，保留原生栏 " + t);
@@ -967,17 +959,37 @@ public final class UnifiedDock {
     private static void logBaseAction(Holder h, View v, String action,
                                       String before, String after) {
         if (spec == null || v == null) return;
-        String state = action + "|" + after;
+        // 去重键只认动作+背景+alpha+可见性，不认几何：腾讯先锋长高
+        // 每帧几何都变，旧键把同一层同一结果记了 205 行刷屏。
+        String state = action + "|" + drawableDesc(v.getBackground())
+                + "|" + v.getAlpha() + "|" + v.getVisibility();
         synchronized (h.baseLogState) {
             if (state.equals(h.baseLogState.get(v))) return;
             h.baseLogState.put(v, state);
         }
-        boolean still = v.getBackground() != null
-                && !(spec.noBaseColor() && v == h.bar);
+        // 验真只说实测（2026-12-27 Instagram 日志：背景还在、只是
+        // alpha=0，旧文案却写「背景已无」是假话）。三种实测分开写：
+        // 背景真没了 / 背景还在但 alpha=0 不画 / 背景还在且会画。
+        boolean bgGone = v.getBackground() == null;
+        boolean bgInvisible = !bgGone && v.getAlpha() == 0f;
+        // 长高/让位/清内边距不清背景，拿背景判没清净是假警告
+        // （腾讯先锋 42 行：页面色留着是对的却报没清净）。
+        boolean bgAction = action.contains("清背景")
+                || action.contains("压透明") || action.contains("藏原生栏");
+        boolean still = bgAction && !bgGone && !bgInvisible;
+        String verdict = !bgAction
+                ? " 验真:本动作不清背景，动作后实测见清后，背景="
+                        + drawableDesc(v.getBackground()) + " alpha=" + v.getAlpha()
+                : bgGone ? " 验真:背景已无"
+                : bgInvisible ? " 验真:背景还在=" + drawableDesc(v.getBackground())
+                        + "，alpha=0不画"
+                        + (spec.noBaseColor() && v == h.bar
+                                ? "（本家不去底色，只藏原生栏）" : "")
+                : " 没清净:这一层背景还在=" + drawableDesc(v.getBackground())
+                        + " alpha=" + v.getAlpha()
+                        + "，宿主写回或写入钩子没拦住";
         String msg = spec.label() + ":底色动作 " + action
-                + " 清前[" + before + "] 清后[" + after + "]"
-                + (still ? " 没清净:这一层背景还在=" + drawableDesc(v.getBackground())
-                        + "，宿主写回或写入钩子没拦住" : " 验真:背景已无");
+                + " 清前[" + before + "] 清后[" + after + "]" + verdict;
         if (still) Glass.warn(msg); else Glass.log(msg);
     }
 
@@ -1313,10 +1325,13 @@ public final class UnifiedDock {
                     : "未透明(0x" + Integer.toHexString(nav) + ")")
                     + " 内容底=" + (contentBottom >= 0 ? contentBottom + "/" + screenH
                             : "未铺(没找到可铺内容层)")
+                    + " 露出底条=" + (gap >= 0 ? gap + "px"
+                            : "量不到(没找到内容层)")
                     + " 清过的层=" + clearedLayerNames(h)
                     + " 还在的层=" + remainingLayerNames(h)
                     + " 原生栏alpha=" + h.bar.getAlpha()
-                    + " 原生栏背景=" + (h.bar.getBackground() == null ? "无" : "还在");
+                    + " 原生栏背景=" + (h.bar.getBackground() == null ? "无" : "还在")
+                    + ancestorWindowTruthExternal(h.bar);
             boolean barDrawn = h.bar.getBackground() != null && h.bar.getAlpha() > 0.01f;
             // 压透明不动高度的家：内容底停原生位置是预期，不按铺满判失败；
             // 底色层压没压净由本家复查日志逐层报，这里只判导航栏/原生栏。
@@ -1328,7 +1343,8 @@ public final class UnifiedDock {
                 // 窗口没压掉却报通过，就是假成功），等本家复查行判定。
                 Glass.log(spec.label() + ":底色待本家复查判定 " + detail
                         + " 窗口背景以本家复查为准");
-            } else if (navClear && paved && !barDrawn) {
+            } else if (navClear && paved && !barDrawn
+                    && ancestorWindowCleanExternal(h.bar)) {
                 Glass.log(spec.label() + ":底色验真通过 " + detail);
                 Evidence.ok("底色", 0L, "unified-dock", spec.label() + " " + detail);
             } else {
@@ -1483,6 +1499,67 @@ public final class UnifiedDock {
         } catch (Throwable t) {
             return false;
         }
+    }
+
+    /**
+     * 复查验真范围（2026-12-27 QQ 假话：复查只验原生栏背景/alpha/
+     * 导航栏就报干净，父链各层和窗口背景没记没验，画面底色还在）。
+     * 这里逐层实测父链全部层（到 decor 为止）+ decor 背景 + 窗口
+     * 背景，名字/位置/背景色/alpha 全写出来；还在画的层单独列。
+     * 只量不改，清哪层仍是本家自己的事。
+     */
+    public static String ancestorWindowTruthExternal(View bar) {
+        Holder h = HOLDERS.get(bar);
+        StringBuilder sb = new StringBuilder("父链逐层=[");
+        StringBuilder drawn = new StringBuilder();
+        View cur = bar;
+        boolean first = true;
+        for (int i = 0; i < 12 && cur != null; i++) {
+            if (!first) sb.append(';');
+            first = false;
+            sb.append(describeLayer(cur));
+            if (cur != bar && cur.getBackground() != null
+                    && cur.getAlpha() > 0.01f
+                    && cur.getVisibility() == View.VISIBLE) {
+                if (drawn.length() > 0) drawn.append(';');
+                drawn.append(cur.getClass().getSimpleName())
+                        .append(idName(cur) == null ? "" : "#" + idName(cur))
+                        .append("背景=").append(drawableDesc(cur.getBackground()))
+                        .append(" alpha=").append(cur.getAlpha());
+            }
+            if (h != null && cur == h.decor) break;
+            Object p = cur.getParent();
+            cur = p instanceof View ? (View) p : null;
+        }
+        sb.append(']');
+        Window w = h != null && h.act != null ? h.act.getWindow() : null;
+        Drawable winBg = null;
+        try {
+            if (w != null) winBg = w.getDecorView().getBackground();
+        } catch (Throwable ignored) {
+        }
+        sb.append(" 窗口背景=").append(drawableDesc(winBg));
+        int contentBottom = h != null ? measureContentBottom(h) : -1;
+        int screenH = h != null ? h.decor.getHeight() : 0;
+        int gap = contentBottom >= 0 && screenH > 0
+                ? screenH - contentBottom : -1;
+        sb.append(" 内容底=").append(contentBottom >= 0
+                ? contentBottom + "/" + screenH : "量不到")
+                .append(" 露出底条=").append(gap >= 0 ? gap + "px" : "量不到");
+        // 窗口背景只在内容没铺满、露出底条时才看得见；铺满时只记不判。
+        if (gap > 2 && winBg != null && !(winBg instanceof ColorDrawable
+                && ((ColorDrawable) winBg).getColor()
+                        == android.graphics.Color.TRANSPARENT)) {
+            if (drawn.length() > 0) drawn.append(';');
+            drawn.append("窗口背景=").append(drawableDesc(winBg));
+        }
+        sb.append(" 还在画的层=").append(drawn.length() == 0 ? "无" : drawn);
+        return sb.toString();
+    }
+
+    /** 父链+窗口是否真干净：还在画的层为空才算（与上面同一实测）。 */
+    public static boolean ancestorWindowCleanExternal(View bar) {
+        return ancestorWindowTruthExternal(bar).endsWith("还在画的层=无");
     }
 
     /** 本家机制重压导航栏透明（宿主切页写回/主题色后复查）；返回实测导航栏色。 */
@@ -1923,6 +2000,9 @@ public final class UnifiedDock {
         int[] dloc = new int[2];
         h.decor.getLocationInWindow(dloc);
         int top = loc[1] - dloc[1];
+        // 已长到屏底（差≤2px 是取整）就停手：再改高度只会触发布局
+        // 反馈、顶部漂移、日志刷屏，内容位置还可能被顶走。
+        if (top + v.getHeight() >= screenH - 2) return true;
         int want = screenH - top;
         if (want <= 0) return false;
         ViewGroup.LayoutParams lp = v.getLayoutParams();
@@ -2293,31 +2373,42 @@ public final class UnifiedDock {
             if (index < 0 || index >= cells.size()) return;
             View cell = cells.get(index);
             if (cell == null) return;
-            if (lowRefresh(h)) {
+            boolean popup = spec != null && spec.popupSlot(index);
+            if (!popup) {
                 // 先记目标格再转发原生点击：宿主切页中间态报回旧选中时，
                 // 确认窗口内不许把高亮推回旧格（同 Muse 点格确认窗口）。
+                // 发布格弹出型不切 tab，乐观选中会污染原选中，不记。
                 noteOptimisticSelected(h, index);
             }
+            View target = spec != null ? spec.clickTarget(index, h.bar, cell) : null;
+            if (target == null) target = cell;
             boolean ok = false;
-            try { ok = cell.performClick(); } catch (Throwable ignored) {}
+            try { ok = target.performClick(); } catch (Throwable ignored) {}
+            // 点格当刻必记：发布格这类不切选中格的格子，日志要能分清
+            // 是没转发、转发了宿主没切、还是切了。只记格号/层名/结果。
+            Glass.log(spec.label() + ":点格转发原生点击 格=" + index
+                    + " 层=" + viewName(target)
+                    + " performClick=" + ok
+                    + (popup ? " 发布格弹出型原生选中保持格=" + h.selected : "")
+                    + (ok ? "" : "（格子不可点，合成触摸落格中心）"));
             if (!ok) {
                 // 格子本身不可点时合成一次触摸落到格子中心，走原生触摸链。
-                int w = Math.max(cell.getWidth(), 48);
-                int ht = Math.max(cell.getHeight(), h.barHeightPx > 0 ? h.barHeightPx : 48);
+                int w = Math.max(target.getWidth(), 48);
+                int ht = Math.max(target.getHeight(), h.barHeightPx > 0 ? h.barHeightPx : 48);
                 long now = android.os.SystemClock.uptimeMillis();
                 MotionEvent down = MotionEvent.obtain(now, now,
                         MotionEvent.ACTION_DOWN, w / 2f, ht / 2f, 0);
                 MotionEvent up = MotionEvent.obtain(now, now + 60,
                         MotionEvent.ACTION_UP, w / 2f, ht / 2f, 0);
                 try {
-                    cell.dispatchTouchEvent(down);
-                    cell.dispatchTouchEvent(up);
+                    target.dispatchTouchEvent(down);
+                    target.dispatchTouchEvent(up);
                 } finally {
                     down.recycle();
                     up.recycle();
                 }
             }
-            h.selected = index;
+            if (!popup) h.selected = index;
             if (spec != null && spec.scrollDirectionCollapse()) {
                 // 正常点 tab 切换：新界面 Dock 先展开，不直接收圆。
                 resetScrollCollapse(h, true);
@@ -2327,15 +2418,13 @@ public final class UnifiedDock {
                 // 点格本身不收圆，上滑方向信号到了才收圆。
                 syncVisibility(h);
             }
-            if (lowRefresh(h)) {
-                // 不逐帧取选中动画：松手/点格后只延后补刷一次，
-                // 取宿主选中动画落定后的最终图标两态。
-                h.refreshPending = true;
-                scheduleDelayedRefresh(h, LOW_REFRESH_RELEASE_FREEZE_MS);
-            } else {
-                refreshFrames(h, 36);
+            // 不逐帧取选中动画：松手/点格后只延后补刷一次，
+            // 取宿主选中动画落定后的最终图标两态。
+            h.refreshPending = true;
+            scheduleDelayedRefresh(h, DRAG_RELEASE_FREEZE_MS);
+            if (spec != null && !popup) {
+                spec.onSelectedChanged(h.bar, h.decor, index);
             }
-            if (spec != null) spec.onSelectedChanged(h.bar, h.decor, index);
         } catch (Throwable t) {
             Glass.warnOnce("unified-tap-" + spec.pkg(),
                     spec.label() + ":转发原生格子点击失败 " + t);
@@ -2344,14 +2433,10 @@ public final class UnifiedDock {
 
     // ------------------------------------------------------------------ 刷新
 
-    // 低刷新四家：松手后冻结补刷的毫秒数（高亮弹簧动画走完再补刷一次）。
-    private static final long LOW_REFRESH_RELEASE_FREEZE_MS = 520L;
-    // 低刷新四家：点格目标确认窗口，窗口内宿主旧选中不许推回高亮。
-    private static final long LOW_REFRESH_OPTIMISTIC_MS = 900L;
-
-    private static boolean lowRefresh(Holder h) {
-        return spec != null && spec.lowRefreshDrag();
-    }
+    // 松手后冻结补刷的毫秒数（高亮弹簧动画走完再补刷一次）。
+    private static final long DRAG_RELEASE_FREEZE_MS = 520L;
+    // 点格目标确认窗口，窗口内宿主旧选中不许推回高亮。
+    private static final long OPTIMISTIC_SELECTED_MS = 900L;
 
     private static boolean refreshFrozen(Holder h) {
         return h.dragging
@@ -2361,11 +2446,11 @@ public final class UnifiedDock {
     private static void noteOptimisticSelected(Holder h, int index) {
         h.optimisticSelected = index;
         h.optimisticUntilMs =
-                SystemClock.uptimeMillis() + LOW_REFRESH_OPTIMISTIC_MS;
+                SystemClock.uptimeMillis() + OPTIMISTIC_SELECTED_MS;
         h.selected = index;
     }
 
-    /** 低刷新四家延后补刷：只排一次，新的排队作废旧的。 */
+    /** 延后补刷：只排一次，新的排队作废旧的。 */
     private static void scheduleDelayedRefresh(Holder h, long delayMs) {
         if (!h.live || h.layer == null) return;
         long now = SystemClock.uptimeMillis();
@@ -2393,12 +2478,12 @@ public final class UnifiedDock {
 
     private static void refreshSoon(Holder h) {
         if (!h.live || h.layer == null) return;
-        if (lowRefresh(h) && refreshFrozen(h)) {
+        if (refreshFrozen(h)) {
             // 按下/拖动/松手冻结期：只记待补刷，不排下一帧刷新抢手势；
             // 松手回调会统一延后补刷一次。
             h.refreshPending = true;
             if (!h.dragging) {
-                scheduleDelayedRefresh(h, LOW_REFRESH_RELEASE_FREEZE_MS);
+                scheduleDelayedRefresh(h, DRAG_RELEASE_FREEZE_MS);
             }
             return;
         }
@@ -2408,20 +2493,11 @@ public final class UnifiedDock {
         });
     }
 
-    /** 点击后有界逐帧刷新：把原生选中动画的中间帧也取进来，帧数用完就停。 */
+    /** 切格后延后补刷一次最终态，不逐帧推选中动画中间帧抢拖动。 */
     private static void refreshFrames(Holder h, int frames) {
         if (!h.live || h.layer == null || frames <= 0) return;
-        if (lowRefresh(h)) {
-            // 低刷新四家不逐帧推选中动画中间帧，只延后补刷最终态一次。
-            h.refreshPending = true;
-            scheduleDelayedRefresh(h, LOW_REFRESH_RELEASE_FREEZE_MS);
-            return;
-        }
-        h.layer.view().postOnAnimation(() -> {
-            if (!h.live) return;
-            refresh(h);
-            refreshFrames(h, frames - 1);
-        });
+        h.refreshPending = true;
+        scheduleDelayedRefresh(h, DRAG_RELEASE_FREEZE_MS);
     }
 
     /**
@@ -2437,10 +2513,10 @@ public final class UnifiedDock {
             h.refreshPending = true;
             return;
         }
-        if (lowRefresh(h) && refreshFrozen(h)) {
+        if (refreshFrozen(h)) {
             // 松手后冻结期内的刷新一律延后，不抢高亮落点动画。
             h.refreshPending = true;
-            scheduleDelayedRefresh(h, LOW_REFRESH_RELEASE_FREEZE_MS);
+            scheduleDelayedRefresh(h, DRAG_RELEASE_FREEZE_MS);
             return;
         }
         try {
@@ -2464,13 +2540,13 @@ public final class UnifiedDock {
                 }
             }
             if (selected < 0 || selected >= cells.size()) selected = 0;
-            if (lowRefresh(h) && h.optimisticSelected >= 0
+            if (true && h.optimisticSelected >= 0
                     && h.optimisticSelected < cells.size()
                     && SystemClock.uptimeMillis() < h.optimisticUntilMs
                     && selected != h.optimisticSelected) {
                 // 点格确认窗口内宿主报回旧选中：不推回高亮，窗口过后
                 // 再补刷一次按宿主实测对账（真没切页也能恢复）。
-                Glass.log(spec.label() + ":低刷新确认窗口内忽略旧选中 格="
+                Glass.log(spec.label() + ":点格确认窗口内忽略旧选中 格="
                         + (selected + 1) + " 目标格="
                         + (h.optimisticSelected + 1));
                 selected = h.optimisticSelected;
@@ -2510,6 +2586,21 @@ public final class UnifiedDock {
             for (int i = 0; i < cells.size(); i++) {
                 CellInfo info = readCell(cells.get(i));
                 labels[i] = spec != null && spec.noLabels() ? "" : info.label;
+                if (spec != null) {
+                    String hookLabel = spec.cellLabel(i, cells.get(i));
+                    if (hookLabel != null) labels[i] = hookLabel;
+                    Integer hookBadge = spec.cellBadge(i, cells.get(i));
+                    if (hookBadge != null) {
+                        info.badge = hookBadge;
+                        info.badgeText = null;
+                        info.badgeImage = null;
+                        badges[i] = hookBadge;
+                        badgeTexts[i] = null;
+                        badgeImages[i] = null;
+                        info.badgeSource = "本家读法=" + hookBadge
+                                + "（通用候选:" + info.badgeSource + "）";
+                    }
+                }
                 icons[i] = info.icon;
                 if (spec != null) {
                     Bitmap override = spec.iconOverride(i, cells.size(), cells.get(i));
@@ -2546,35 +2637,8 @@ public final class UnifiedDock {
                 Glass.log(spec.label() + (first ? ":认栏当刻 " : ":切格/角标变化当刻 ")
                         + cellLogText);
             }
-            if (lowRefresh(h)) {
-                pushLowRefresh(h, labels, icons, badges, badgeTexts,
-                        badgeImages, keepColor, labelColors, selected);
-                return;
-            }
-            // 图标位图每帧新画，签名只比文字/角标/选中/格数；图标本身靠
-            // setSelected/setText/setImage 钩子和点击逐帧刷新驱动，不靠签名拦。
-            String s = sig.toString();
-            boolean sameText = s.equals(h.lastSignature);
-            h.lastSignature = s;
-            h.lastIcons = icons;
-            if (sameText && h.layer.hasDrawn()) {
-                // 文字角标选中都没变：只同步选中（拖动高亮在渲染层自己走）。
-                h.layer.setTabs(labels, icons, selected);
-                pushLabelColors(h, labelColors);
-                return;
-            }
-            h.layer.setTabs(labels, icons, selected);
-            pushLabelColors(h, labelColors);
-            h.layer.setTabFills(icons);
-            h.layer.setTabKeepLineColors(keepColor);
-            h.layer.setBadges(badges);
-            h.layer.setBadgeTexts(badgeTexts);
-            h.layer.setBadgeImages(badgeImages);
-            boolean dark = (h.act.getResources().getConfiguration().uiMode
-                    & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
-                    == android.content.res.Configuration.UI_MODE_NIGHT_YES;
-            h.layer.setAppearance(dark ? 2 : 1);
-            applyGeometry(h);
+            pushTabsStable(h, labels, icons, badges, badgeTexts,
+                    badgeImages, keepColor, labelColors, selected);
         } catch (Throwable t) {
             Glass.warnOnce("unified-refresh-" + spec.pkg(),
                     spec.label() + ":取原生图标失败 " + t);
@@ -2582,12 +2646,12 @@ public final class UnifiedDock {
     }
 
     /**
-     * 低刷新四家推送：图标像素没变复用旧图对象，文字/角标/图标/
+     * 全家统一推送：图标像素没变复用旧图对象，文字/角标/图标/
      * 文字色/深浅都没变就整次不推（旧路签名含新图身份、每帧新图
      * 永远判变，没变也 setTabs 重组，是四家拖不动的差别之一）；
      * 只有选中变时只同步选中格，不重推整条列表。
      */
-    private static void pushLowRefresh(Holder h, String[] labels,
+    private static void pushTabsStable(Holder h, String[] labels,
             Bitmap[] icons, int[] badges, String[] badgeTexts,
             Bitmap[] badgeImages,
             boolean[] keepColor, int[] labelColors, int selected) {
@@ -2618,7 +2682,7 @@ public final class UnifiedDock {
         h.lastIcons = icons;
         if (!dataChanged && !selectedChanged) {
             Glass.warnOnce("low-refresh-skip-" + spec.pkg(),
-                    spec.label() + ":低刷新数据没变不推Dock"
+                    spec.label() + ":数据没变不推Dock"
                             + "（图标复用旧图，拖动不被重组打断）");
             return;
         }
@@ -2680,10 +2744,9 @@ public final class UnifiedDock {
         Holder h = HOLDERS.get(bar);
         if (h == null || !h.live) return;
         if (index >= 0) {
-            if (lowRefresh(h)) noteOptimisticSelected(h, index);
-            else h.selected = index;
+            noteOptimisticSelected(h, index);
         }
-        // 低刷新四家 refreshFrames 内部改延后补刷一次，不逐帧推。
+        // refreshFrames 内部延后补刷一次，不逐帧推。
         refreshFrames(h, 36);
         if (spec != null) spec.onSelectedChanged(h.bar, h.decor, h.selected);
     }
@@ -2778,9 +2841,11 @@ public final class UnifiedDock {
 
         TextView labelView = null;
         for (TextView tv : texts) {
-            if (tv.getVisibility() != View.VISIBLE) continue;
+            if (!effectivelyVisible(tv, cell)) continue;
             CharSequence cs = tv.getText();
             if (cs == null || cs.length() == 0) continue;
+            // 纯数字是角标不是标签（抖音消息73被误读成标签）。
+            if (parseBadgeNumber(cs.toString().trim()) != null) continue;
             if (labelView == null || tv.getTop() >= labelView.getTop()) labelView = tv;
         }
         if (labelView != null) info.label = labelView.getText().toString();
@@ -2789,7 +2854,9 @@ public final class UnifiedDock {
         }
 
         for (TextView tv : texts) {
-            if (tv == labelView || tv.getVisibility() != View.VISIBLE) continue;
+            // 父层藏着的子层不算角标（闲鱼 FishUnreadView 藏父层、
+            // 子层自身可见，误认假红点）。
+            if (tv == labelView || !effectivelyVisible(tv, cell)) continue;
             CharSequence cs = tv.getText();
             String text = cs == null ? "" : cs.toString().trim();
             if (text.isEmpty()) {
@@ -2815,7 +2882,7 @@ public final class UnifiedDock {
         // 小层优先；无名小 ImageView 只在不是主图标且足够小时算图片。
         for (View v : all) {
             if (v == cell || v == best || v == labelView
-                    || v.getVisibility() != View.VISIBLE) continue;
+                    || !effectivelyVisible(v, cell)) continue;
             int w = v.getWidth(), hgt = v.getHeight();
             if (w <= 0 || hgt <= 0 || w > 24 * d || hgt > 24 * d) continue;
             if (v instanceof ImageView) {
@@ -2832,7 +2899,41 @@ public final class UnifiedDock {
                         "红点View " + viewName(v));
             }
         }
+        if (info.badgeRank == 0) {
+            // 角标「无」必须写判据（2026-12-27：只写无分不清原生
+            // 没有还是漏读）。写清格内查过多少层、具名角标层有没有
+            // 被藏起来的，下一轮日志能直接判漏没漏。
+            int namedHidden = 0;
+            String namedHiddenName = null;
+            for (View v : all) {
+                if (v != cell && badgeNamed(v)
+                        && v.getVisibility() != View.VISIBLE) {
+                    namedHidden++;
+                    if (namedHiddenName == null) namedHiddenName = viewName(v);
+                }
+            }
+            info.badgeSource = "无(格内查TextView" + texts.size()
+                    + "个/ImageView" + images.size() + "个/共" + all.size()
+                    + "层，无数字/红点/文字/图片候选"
+                    + (namedHidden > 0
+                            ? "；具名角标层" + namedHidden + "个被藏:"
+                                    + namedHiddenName
+                            : "；无具名角标层")
+                    + ")";
+        }
         return info;
+    }
+
+    /** 候选层到格子为止祖先链全可见才算真显示。 */
+    private static boolean effectivelyVisible(View v, View cell) {
+        View cur = v;
+        while (cur != null) {
+            if (cur.getVisibility() != View.VISIBLE) return false;
+            if (cur == cell) return true;
+            android.view.ViewParent parent = cur.getParent();
+            cur = parent instanceof View ? (View) parent : null;
+        }
+        return false;
     }
 
     private static Integer parseBadgeNumber(String text) {
@@ -3030,19 +3131,37 @@ public final class UnifiedDock {
         } catch (Throwable t) { return null; }
     }
 
+    private static final java.util.Set<String> CELLS_CONTAINER_LOGGED =
+            java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
+
     /** 格子：底栏直接子格；TabLayout 类底栏只有一个内层容器时下钻一层（只在栏内，不扫页面）。 */
     private static List<View> cellsOf(ViewGroup bar) {
         // 本家格子容器（淘宝 TabWidget#tabs）：直接子层里认到就下钻它，
         // 不然两个容器会被当成两格（旧探针实证淘宝只认2格）。
         if (spec != null && spec.cellContainerId() != null) {
-            for (int i = 0; i < bar.getChildCount(); i++) {
-                View c = bar.getChildAt(i);
-                if (c instanceof ViewGroup && c.getVisibility() != View.GONE
-                        && spec.cellContainerId().equals(idName(c))) {
-                    List<View> inner = visibleChildren((ViewGroup) c);
-                    if (inner.size() >= 2) return inner;
+            // 淘宝真五格在锚点子树 TabWidget#tabs 里（拆包+日志：
+            // 直接子层只有整宽背景层和无 id LinearLayout，旧版只看
+            // 直接子层没命中，退回凑2格还报成功）。限深3层找
+            // id+类名双认，找不到返回空等填充/失败恢复原生栏，
+            // 不许再凑2格挂上。
+            ViewGroup container = findCellContainer(bar, 0);
+            if (container != null) {
+                List<View> inner = visibleChildren(container);
+                if (inner.size() >= 2) {
+                    if (CELLS_CONTAINER_LOGGED.add(viewName(container)
+                            + inner.size())) {
+                        Glass.log(hostName + ":格子容器认到 "
+                                + viewName(container) + " 子格=" + inner.size());
+                    }
+                    return inner;
                 }
             }
+            Glass.warnOnce("cells-container-miss-" + viewName(bar),
+                    hostName + ":格子容器没认到（#"
+                            + spec.cellContainerId()
+                            + " TabWidget 不在锚点子树3层内，直接子层="
+                            + bar.getChildCount() + "），不凑格挂载");
+            return new ArrayList<>();
         }
         List<View> cells = visibleChildren(bar);
         int depth = 0;
@@ -3056,6 +3175,23 @@ public final class UnifiedDock {
             depth++;
         }
         return cells;
+    }
+
+    private static ViewGroup findCellContainer(ViewGroup g, int depth) {
+        if (depth > 3) return null;
+        for (int i = 0; i < g.getChildCount(); i++) {
+            View c = g.getChildAt(i);
+            if (!(c instanceof ViewGroup) || c.getVisibility() == View.GONE) {
+                continue;
+            }
+            if (spec.cellContainerId().equals(idName(c))
+                    && "android.widget.TabWidget".equals(c.getClass().getName())) {
+                return (ViewGroup) c;
+            }
+            ViewGroup found = findCellContainer((ViewGroup) c, depth + 1);
+            if (found != null) return found;
+        }
+        return null;
     }
 
     private static List<View> visibleChildren(ViewGroup g) {

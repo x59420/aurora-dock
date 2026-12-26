@@ -51,8 +51,10 @@ public final class XianyuBaseColor {
                 + " 原生栏背景=" + (bar.getBackground()==null?"已清":"还在")
                 + " 原生栏alpha=" + bar.getAlpha()
                 + " 导航栏=" + (nav==0?"透明":"未透明(0x"+Integer.toHexString(nav)+")")
-                + (st.note.isEmpty()?"":" "+st.note);
-        if (bar.getBackground()==null && bar.getAlpha()<=0.01f && nav==0) {
+                + (st.note.isEmpty()?"":" "+st.note)
+                + " " + UnifiedDock.ancestorWindowTruthExternal(bar);
+        if (bar.getBackground()==null && bar.getAlpha()<=0.01f && nav==0
+                && UnifiedDock.ancestorWindowCleanExternal(bar)) {
             Glass.log("闲鱼:底色复查 " + detail);
         } else {
             Glass.warn("闲鱼:底色复查没去净 " + detail);

@@ -236,10 +236,9 @@ fun LiquidBottomTabs(
             dampedDragAnimation.updateValueRange(0f..(tabsCountNow - 1).toFloat())
         }
 
-        // content 只需要最近格决定高亮：derivedStateOf 收窄重组。
-        val nearestProgress by remember(dampedDragAnimation) {
-            derivedStateOf { dampedDragAnimation.progress.value.roundToInt().toFloat() }
-        }
+        // content 拿胶囊精确位置（不取整）：选中态按胶囊盖住每格的
+        // 比例显示，照到一点变一点，不等过半格整格跳变。
+        val dragProgress = dampedDragAnimation.progress.value
         // 拖动中宿主刷新推回旧选中不许把高亮拽回去（Muse 不频繁
         // 刷新所以能拖，其它宿主刷新频繁是拖不动的差别之一）：
         // 拖动期间外部选中先记下，取消时再同步，松手切页以落点为准。
@@ -482,7 +481,7 @@ fun LiquidBottomTabs(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             CompositionLocalProvider(LocalContentColor provides tabContentColor) {
-                content(::activateTab, nearestProgress, collapse)
+                content(::activateTab, dragProgress, collapse)
             }
         }
 
@@ -527,7 +526,7 @@ fun LiquidBottomTabs(
                         .fillMaxWidth()
                         .padding(horizontal = 4f.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    content = { content(::activateTab, nearestProgress, collapse) }
+                    content = { content(::activateTab, dragProgress, collapse) }
                 )
             }
         }
@@ -639,7 +638,7 @@ fun LiquidBottomTabs(
                                     translationX = if (isLtr) -progressOffset else progressOffset
                                 },
                             verticalAlignment = Alignment.CenterVertically,
-                            content = { content(::activateTab, nearestProgress, collapse) },
+                            content = { content(::activateTab, dragProgress, collapse) },
                         )
                     }
                 }

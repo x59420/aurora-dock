@@ -211,7 +211,8 @@ public final class SimuBaseColor {
                     + " container背景实测=" + (containerBg == 0 ? "无"
                             : "0x" + Integer.toHexString(containerBg))
                     + " container背景透明=" + fillPainted
-                    + " 导航栏=" + (nav == Color.TRANSPARENT ? "透明" : "未透明");
+                    + " 导航栏=" + (nav == Color.TRANSPARENT ? "透明" : "未透明")
+                    + UnifiedDock.ancestorWindowTruthExternal(bar);
             if (paved && exposed <= 2 && padOk && margin == 0 && fillPainted
                     && nav == Color.TRANSPARENT) {
                 Glass.log("丝目:底色复查实测(老铺底) " + detail);

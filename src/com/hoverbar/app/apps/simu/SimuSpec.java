@@ -22,8 +22,6 @@ public final class SimuSpec implements UnifiedDock.Spec {
     @Override public String anchorId() { return "layoutTabs"; }
     @Override public boolean pressTransparentBase() { return true; }
     @Override public boolean collapseOnHide() { return false; }
-    // 拖动高亮低刷新（只丝目/腾讯先锋/YouTube/Instagram 四家，Muse 不走统一控制器）。
-    @Override public boolean lowRefreshDrag() { return true; }
     // 底色老铺底在 SimuBaseColor；press 只停统一层归零/铺底。
     @Override public String category() { return "社交"; }
     @Override public String shortName() { return "SM"; }

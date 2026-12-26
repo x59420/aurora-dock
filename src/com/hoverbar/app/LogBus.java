@@ -49,6 +49,34 @@ public final class LogBus {
     private LogBus() {
     }
 
+    /**
+     * 长行分行不截断（2026-12-27 山口日志：160 行在 900 字被截，
+     * 认栏明细最后一格看不全）。超过上限的行按上限切成多行，
+     * 每行带「(续i/n)」标记，拼回就是原文，一字不丢。
+     * 首行保留原级别前缀，续行同前缀，接收端按行落盘不受影响。
+     */
+    private static List<String> splitLine(String line) {
+        List<String> out = new ArrayList<String>();
+        if (line == null) return out;
+        if (line.length() <= MAX_LINE) {
+            out.add(line);
+            return out;
+        }
+        // 级别前缀如 "I "/"W "/"E "，续行也要带，allCritical 才判得准。
+        String prefix = line.length() > 2 && line.charAt(1) == ' '
+                ? line.substring(0, 2) : "";
+        String body = line.substring(prefix.length());
+        int room = MAX_LINE - prefix.length() - 12; // 留「(续99/99) 」位置
+        int parts = (body.length() + room - 1) / room;
+        for (int i = 0; i < parts; i++) {
+            int from = i * room;
+            int to = Math.min(body.length(), from + room);
+            out.add(prefix + "(续" + (i + 1) + "/" + parts + ") "
+                    + body.substring(from, to));
+        }
+        return out;
+    }
+
     /** 设置里的「记录日志」开关：关掉后连待发送的缓冲一起清掉。 */
     static void setEnabled(boolean enabled) {
         disabled = !enabled;
@@ -73,11 +101,15 @@ public final class LogBus {
         try {
             Context ctx = context();
             if (ctx == null) return;
-            String text = line.length() > MAX_LINE ? line.substring(0, MAX_LINE) : line;
+            StringBuilder sb = new StringBuilder();
+            for (String part : splitLine("I " + line)) {
+                if (sb.length() > 0) sb.append('\n');
+                sb.append(part);
+            }
             Intent intent = new Intent(ACTION);
             intent.setClassName(Glass.PKG, Glass.PKG + ".LogReceiver");
             intent.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
-            intent.putExtra(EXTRA_LINES, "I " + text);
+            intent.putExtra(EXTRA_LINES, sb.toString());
             ctx.sendBroadcast(intent);
         } catch (Throwable ignored) {
         }
@@ -91,10 +123,11 @@ public final class LogBus {
      */
     public static void writeCritical(String line) {
         if (line == null) return;
-        String text = line.length() > MAX_LINE ? line.substring(0, MAX_LINE) : line;
         synchronized (PENDING) {
-            if (PENDING.size() >= MAX_PENDING) PENDING.remove(0);
-            PENDING.add(text);
+            for (String part : splitLine(line)) {
+                if (PENDING.size() >= MAX_PENDING) PENDING.remove(0);
+                PENDING.add(part);
+            }
         }
         if (scheduled) return;
         scheduled = true;
@@ -122,10 +155,11 @@ public final class LogBus {
     /** 日志统一入口：普通流程、警告、错误都从这里进。 */
     static void write(String line) {
         if (disabled || line == null) return;
-        String text = line.length() > MAX_LINE ? line.substring(0, MAX_LINE) : line;
         synchronized (PENDING) {
-            if (PENDING.size() >= MAX_PENDING) PENDING.remove(0);
-            PENDING.add(text);
+            for (String part : splitLine(line)) {
+                if (PENDING.size() >= MAX_PENDING) PENDING.remove(0);
+                PENDING.add(part);
+            }
         }
         if (scheduled) return;
         scheduled = true;

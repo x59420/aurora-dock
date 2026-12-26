@@ -27,6 +27,27 @@ public final class MomoBaseColor {
     private static final class State {
         int generation;
         int cleared;
+        // 清过的层去重记名：旧版每帧重复计数，60帧x2层报成120层假数。
+        final java.util.Set<View> seen =
+                Collections.newSetFromMap(new WeakHashMap<View, Boolean>());
+        final StringBuilder names = new StringBuilder();
+    }
+
+    private static String layerName(View v) {
+        String id = null;
+        try {
+            id = v.getId() == View.NO_ID ? null
+                    : v.getResources().getResourceEntryName(v.getId());
+        } catch (Throwable ignored) {}
+        return v.getClass().getSimpleName() + (id == null ? "" : "#" + id);
+    }
+
+    private static void countCleared(State state, View v) {
+        if (state.seen.add(v)) {
+            state.cleared++;
+            if (state.names.length() > 0) state.names.append(';');
+            state.names.append(layerName(v));
+        }
     }
 
     private static final Map<View, State> STATES =
@@ -42,7 +63,7 @@ public final class MomoBaseColor {
         }
         final State state = st;
         final int gen = ++state.generation;
-        state.cleared = 0;
+        state.cleared = 0; state.seen.clear(); state.names.setLength(0);
         recheck(bar, decor, selected, state, gen, 60);
     }
 
@@ -71,7 +92,7 @@ public final class MomoBaseColor {
             View wrapper = po instanceof View ? (View) po : null;
             if (wrapper != null) {
                 if (UnifiedDock.pressTransparentExternal(bar, wrapper)) {
-                    state.cleared++;
+                    countCleared(state, wrapper);
                 }
                 if (wrapper instanceof ViewGroup) {
                     ViewGroup wg = (ViewGroup) wrapper;
@@ -80,7 +101,7 @@ public final class MomoBaseColor {
                         if (c == null || c == bar) continue;
                         if (c.getHeight() <= (int) (4 * density)
                                 && UnifiedDock.pressTransparentExternal(bar, c)) {
-                            state.cleared++;
+                            countCleared(state, c);
                         }
                     }
                 }
@@ -98,11 +119,16 @@ public final class MomoBaseColor {
             int nav = UnifiedDock.reapplyTransparentNavExternal(bar);
             boolean navClear = nav == Color.TRANSPARENT;
             String detail = "格=" + selected
+                    + " 包装层=" + (wrapper == null ? "无" : layerName(wrapper))
                     + " 包装背景=" + (wrapperClear ? "已清" : "还在")
+                    + " 原生栏alpha=" + bar.getAlpha()
                     + " 导航栏=" + (navClear ? "透明"
                             : "未透明(0x" + Integer.toHexString(nav) + ")")
-                    + " 本次清=" + state.cleared + "层";
-            if (wrapperClear && navClear) {
+                    + " 本次清唯一层=" + state.cleared + "层["
+                    + state.names + "] "
+                    + UnifiedDock.ancestorWindowTruthExternal(bar);
+            if (wrapperClear && navClear && bar.getAlpha() <= 0.01f
+                    && UnifiedDock.ancestorWindowCleanExternal(bar)) {
                 Glass.log("陌陌:底色复查实测 " + detail);
             } else {
                 Glass.warn("陌陌:底色复查没去净 " + detail);

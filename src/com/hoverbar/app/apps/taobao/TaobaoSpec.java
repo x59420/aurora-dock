@@ -32,6 +32,18 @@ public final class TaobaoSpec implements UnifiedDock.Spec {
     }
     // 淘宝栏内套 TabWidget#tabs 五格，取格下钻到它（旧探针实证，只动淘宝）。
     @Override public String cellContainerId() { return "tabs"; }
+    // 淘宝选中真值读锚点 getCurrentTab()（格子 isSelected 扫描不可靠）。
+    @Override public int selectedIndex(View bar, java.util.List<View> cells) {
+        try {
+            Object v = bar.getClass().getMethod("getCurrentTab").invoke(bar);
+            if (v instanceof Number) {
+                int i = ((Number) v).intValue();
+                if (i >= 0 && i < cells.size()) return i;
+            }
+        } catch (Throwable ignored) {
+        }
+        return -1;
+    }
     @Override public String category() { return "购物"; }
     @Override public String shortName() { return "TB"; }
     @Override public String desc() { return "底部五格"; }

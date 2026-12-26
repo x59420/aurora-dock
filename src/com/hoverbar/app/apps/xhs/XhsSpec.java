@@ -31,6 +31,7 @@ public final class XhsSpec implements UnifiedDock.Spec {
     }
     // 原生栏 alpha 写回拦截（旧版每帧复压的钩子版，只动小红书）。
     @Override public boolean keepNativeBarAlphaZero() { return true; }
+    @Override public boolean popupSlot(int index) { return index == 2; }
     @Override public String category() { return "视频"; }
     @Override public String shortName() { return "XHS"; }
     @Override public String desc() { return "底部五格"; }

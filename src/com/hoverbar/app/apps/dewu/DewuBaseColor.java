@@ -20,7 +20,7 @@ import java.util.WeakHashMap;
  */
 public final class DewuBaseColor {
     private DewuBaseColor() {}
-    private static final class State { int generation; int cleared; String note=""; final java.util.Set<View> seen=Collections.newSetFromMap(new WeakHashMap<View,Boolean>()); }
+    private static final class State { int generation; int cleared; int alphaRepressed; String note=""; final java.util.Set<View> seen=Collections.newSetFromMap(new WeakHashMap<View,Boolean>()); }
     private static final Map<View,State> STATES =
             Collections.synchronizedMap(new WeakHashMap<View,State>());
 
@@ -28,7 +28,7 @@ public final class DewuBaseColor {
         if (bar == null || decor == null) return;
         State st = STATES.get(bar);
         if (st == null) { st = new State(); STATES.put(bar, st); }
-        st.cleared = 0; st.note = ""; st.seen.clear();
+        st.cleared = 0; st.alphaRepressed = 0; st.note = ""; st.seen.clear();
         recheck(bar, decor, selected, st, ++st.generation, 60);
     }
     public static void onTeardown(View bar) {
@@ -49,9 +49,16 @@ public final class DewuBaseColor {
                 + " 原生栏背景=" + (bar.getBackground()==null?"已清":"还在")
                 + " 原生栏alpha=" + bar.getAlpha()
                 + " 导航栏=" + (nav==0?"透明":"未透明(0x"+Integer.toHexString(nav)+")")
-                + (st.note.isEmpty()?"":" "+st.note);
-        if (bar.getBackground()==null && bar.getAlpha()<=0.01f && nav==0) {
+                + (st.note.isEmpty()?"":" "+st.note)
+                + " " + UnifiedDock.ancestorWindowTruthExternal(bar);
+        detail += " alpha压回次数=" + st.alphaRepressed;
+        if (bar.getBackground()==null && bar.getAlpha()<=0.01f && nav==0
+                && UnifiedDock.ancestorWindowCleanExternal(bar)) {
             Glass.log("得物:底色复查 " + detail);
+        } else if (bar.getBackground()==null && nav==0
+                && bar.getAlpha()>0.01f) {
+            Glass.warn("得物:底色复查没去净 原因=底色层已清，但宿主切格动画"
+                    + "把原生栏alpha写回" + bar.getAlpha() + "没压住 " + detail);
         } else {
             Glass.warn("得物:底色复查没去净 " + detail);
         }
@@ -96,6 +103,9 @@ public final class DewuBaseColor {
     }
 
     private static void apply(View bar, ViewGroup decor, int selected, State st, int left) {
+        // 切格动画写回原生栏 alpha：60 帧窗口内每帧压回 0（钩子若走
+        // ViewPropertyAnimator 内部属性拦不到，这条不依赖钩子）。
+        if (bar.getAlpha() > 0.01f) { bar.setAlpha(0f); st.alphaRepressed++; }
         ancestors(bar, st, 4, 2.5f);
         siblings(bar, st, 1.5f);
         UnifiedDock.reapplyTransparentNavExternal(bar);

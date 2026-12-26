@@ -20,7 +20,7 @@ import java.util.WeakHashMap;
  */
 public final class TiebaBaseColor {
     private TiebaBaseColor() {}
-    private static final class State { int generation; int cleared; String note=""; final java.util.Set<View> seen=Collections.newSetFromMap(new WeakHashMap<View,Boolean>()); }
+    private static final class State { int generation; int cleared; int pendingSelected=-1; boolean pendingLogged=true; String note=""; final java.util.Set<View> seen=Collections.newSetFromMap(new WeakHashMap<View,Boolean>()); }
     private static final Map<View,State> STATES =
             Collections.synchronizedMap(new WeakHashMap<View,State>());
 
@@ -28,7 +28,16 @@ public final class TiebaBaseColor {
         if (bar == null || decor == null) return;
         State st = STATES.get(bar);
         if (st == null) { st = new State(); STATES.put(bar, st); }
+        // 切格太快上一格60帧复查还没跑完就被新一代取消，旧版那格
+        // 复查行直接丢了（日志缺格）。取消前先把上一格实测落日志。
+        if (st.pendingSelected >= 0 && !st.pendingLogged
+                && st.pendingSelected != selected) {
+            st.note = (st.note.isEmpty() ? "" : st.note + " ")
+                    + "复查被切格提前判定(60帧未跑满)";
+            logTruth(bar, st.pendingSelected, st);
+        }
         st.cleared = 0; st.note = ""; st.seen.clear();
+        st.pendingSelected = selected; st.pendingLogged = false;
         recheck(bar, decor, selected, st, ++st.generation, 60);
     }
     public static void onTeardown(View bar) {
@@ -39,7 +48,7 @@ public final class TiebaBaseColor {
                                 State st, int gen, int left) {
         if (gen != st.generation || !bar.isAttachedToWindow()) return;
         try { apply(bar, decor, selected, st, left); } catch (Throwable ignored) {}
-        if (left <= 1) { logTruth(bar, selected, st); return; }
+        if (left <= 1) { st.pendingLogged = true; logTruth(bar, selected, st); return; }
         decor.postOnAnimation(() -> recheck(bar, decor, selected, st, gen, left - 1));
     }
     private static void logTruth(View bar, int selected, State st) {
@@ -49,8 +58,10 @@ public final class TiebaBaseColor {
                 + " 原生栏背景=" + (bar.getBackground()==null?"已清":"还在")
                 + " 原生栏alpha=" + bar.getAlpha()
                 + " 导航栏=" + (nav==0?"透明":"未透明(0x"+Integer.toHexString(nav)+")")
-                + (st.note.isEmpty()?"":" "+st.note);
-        if (bar.getBackground()==null && bar.getAlpha()<=0.01f && nav==0) {
+                + (st.note.isEmpty()?"":" "+st.note)
+                + " " + UnifiedDock.ancestorWindowTruthExternal(bar);
+        if (bar.getBackground()==null && bar.getAlpha()<=0.01f && nav==0
+                && UnifiedDock.ancestorWindowCleanExternal(bar)) {
             Glass.log("百度贴吧:底色复查 " + detail);
         } else {
             Glass.warn("百度贴吧:底色复查没去净 " + detail);

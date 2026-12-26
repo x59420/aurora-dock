@@ -490,17 +490,31 @@ public final class FallbackDock implements DockLayer {
                 // 高亮格画原生实心图（没取到退回线性版）；保留原色格不动；
                 // 未选中翻黑白灰（方式2）。
                 boolean exempt = on || (i < keepLines.length && keepLines[i]);
-                Bitmap fillIcon = on && i < fills.length && fills[i] != null
+                Bitmap fillIcon = i < fills.length && fills[i] != null
                         ? fills[i] : icon;
                 Bitmap shownIcon = exempt ? fillIcon : flipAchromatic(icon, dark);
+                // 胶囊盖住比例：照到一点选中态显示一点（同玻璃层）。
+                float overlap = dragIndex >= 0f
+                        ? Math.max(0f, 1f - Math.abs(dragIndex - i))
+                        : (on ? 1f : 0f);
                 float centerY = tabs.centerY() - (labelSize > 0 ? labelSize * 0.2f : 0f);
 
                 if (shownIcon != null && !shownIcon.isRecycled()) {
                     float half = iconSize / 2f;
                     iconBox.set(cx - half, centerY - half, cx + half, centerY + half);
-                    image.setAlpha(255);
                     image.setColorFilter(null);
-                    canvas.drawBitmap(shownIcon, null, iconBox, image);
+                    if (dragIndex >= 0f && fillIcon != null && icon != null
+                            && fillIcon != icon) {
+                        Bitmap line = (i < keepLines.length && keepLines[i])
+                                ? icon : flipAchromatic(icon, dark);
+                        image.setAlpha(255);
+                        canvas.drawBitmap(line, null, iconBox, image);
+                        image.setAlpha(Math.round(255f * overlap));
+                        canvas.drawBitmap(fillIcon, null, iconBox, image);
+                    } else {
+                        image.setAlpha(255);
+                        canvas.drawBitmap(shownIcon, null, iconBox, image);
+                    }
                     image.setAlpha(255);
                     image.setColorFilter(null);
                 }

@@ -55,8 +55,10 @@ public final class QqBaseColor {
                 + " 原生栏背景=" + (bar.getBackground()==null?"已清":"还在")
                 + " 原生栏alpha=" + bar.getAlpha()
                 + " 导航栏=" + (nav==0?"透明":"未透明(0x"+Integer.toHexString(nav)+")")
-                + (st.note.isEmpty()?"":" "+st.note);
-        if (bar.getBackground()==null && bar.getAlpha()<=0.01f && nav==0) {
+                + (st.note.isEmpty()?"":" "+st.note)
+                + " " + UnifiedDock.ancestorWindowTruthExternal(bar);
+        if (bar.getBackground()==null && bar.getAlpha()<=0.01f && nav==0
+                && UnifiedDock.ancestorWindowCleanExternal(bar)) {
             Glass.log("QQ:底色复查 " + detail);
         } else {
             Glass.warn("QQ:底色复查没去净 " + detail);
@@ -78,10 +80,15 @@ public final class QqBaseColor {
     }
     private static int barH(View bar){ int h=bar.getHeight(); if(h<=0)h=bar.getMeasuredHeight();
         if(h<=0)h=(int)(56*bar.getResources().getDisplayMetrics().density); return h; }
-    private static void ancestors(View bar, State st, int levels, float maxBarMul){
-        View cur=bar; int bh=barH(bar);
-        for(int i=0;i<levels;i++){ Object p=cur.getParent(); if(!(p instanceof View))break;
-            View a=(View)p; if(a.getHeight()>0 && a.getHeight()<=bh*maxBarMul) press(bar,a,st); cur=a; }
+    // QQ 真底色在父链上（2026-12-27 山口报 QQ 还有底色，日志却报
+    // 干净：旧判据只压高度不超过栏高2.5倍的祖先，DragFrameLayout#b9o
+    // 等整页高父链层全被高度门槛挡掉，没记没清）。QQ 父链每层都压
+    // 透明到 decor 为止（decor/窗口背景只记不压，内容铺满时不露），
+    // 逐层底色动作行记名记色，复查覆盖父链全部层和窗口背景。
+    private static void ancestors(View bar, ViewGroup decor, State st){
+        View cur=bar;
+        for(int i=0;i<12;i++){ Object p=cur.getParent(); if(!(p instanceof View))break;
+            View a=(View)p; if(a==decor)break; press(bar,a,st); cur=a; }
     }
     private static void siblings(View bar, State st, float maxBarMul){
         Object p=bar.getParent(); if(!(p instanceof ViewGroup))return; ViewGroup g=(ViewGroup)p; int bh=barH(bar);
@@ -103,7 +110,7 @@ public final class QqBaseColor {
 
 
     private static void apply(View bar, ViewGroup decor, int selected, State st, int left) {
-        ancestors(bar, st, 4, 2.5f);
+        ancestors(bar, decor, st);
         siblings(bar, st, 1.5f);
         UnifiedDock.reapplyTransparentNavExternal(bar);
     }

@@ -28,8 +28,6 @@ public final class YoutubeSpec implements UnifiedDock.Spec {
     @Override public String anchorId() { return null; }
     @Override public boolean pressTransparentBase() { return true; }
     @Override public boolean collapseOnHide() { return true; }
-    // 长按拖动高亮低刷新（拖动保留项）。
-    @Override public boolean lowRefreshDrag() { return true; }
     /** 首页(0)/Shorts(1)是滑动方向收圆界面；其余格藏栏跟着隐藏。 */
     @Override public int[] collapseTabs() { return new int[]{0, 1}; }
     /** 切 tab 刚进入展开，上滑收圆；首页下滑只认到顶展开，Shorts 下滑展开。 */

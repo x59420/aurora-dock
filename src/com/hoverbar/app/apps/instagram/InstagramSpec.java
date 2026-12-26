@@ -42,8 +42,6 @@ public final class InstagramSpec implements UnifiedDock.Spec {
     // 收成圆后原生底栏图标跑出来。只 Instagram 开 alpha 写回拦截，
     // 原生栏本身保持隐藏，展开/收圆都不露原生。
     @Override public boolean keepNativeBarAlphaZero() { return true; }
-    // 长按拖动高亮低刷新（拖动保留项）。
-    @Override public boolean lowRefreshDrag() { return true; }
     @Override public void onSelectedChanged(View bar, ViewGroup decor, int selected) {
         InstagramLog.onBarSeen(bar, decor, selected);
     }

@@ -24,8 +24,6 @@ public final class TxfSpec implements UnifiedDock.Spec {
     @Override public String anchorId() { return "home_bottom_tab"; }
     @Override public boolean pressTransparentBase() { return true; }
     @Override public boolean collapseOnHide() { return false; }
-    // 拖动高亮低刷新（只丝目/腾讯先锋/YouTube/Instagram 四家，Muse 不走统一控制器）。
-    @Override public boolean lowRefreshDrag() { return true; }
     // 底色老办法（负边距让位+孪生层+长高）在 TxfBaseColor；press 只停统一层归零/铺底。
     @Override public String category() { return "工具"; }
     @Override public String shortName() { return "TXF"; }

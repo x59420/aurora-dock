@@ -50,8 +50,10 @@ public final class TaobaoBaseColor {
                 + " 原生栏背景=" + (bar.getBackground()==null?"已清":"还在")
                 + " 原生栏alpha=" + bar.getAlpha()
                 + " 导航栏=" + (nav==0?"透明":"未透明(0x"+Integer.toHexString(nav)+")")
-                + (st.note.isEmpty()?"":" "+st.note);
-        if (bar.getBackground()==null && bar.getAlpha()<=0.01f && nav==0) {
+                + (st.note.isEmpty()?"":" "+st.note)
+                + " " + UnifiedDock.ancestorWindowTruthExternal(bar);
+        if (bar.getBackground()==null && bar.getAlpha()<=0.01f && nav==0
+                && UnifiedDock.ancestorWindowCleanExternal(bar)) {
             Glass.log("淘宝:底色复查 " + detail);
         } else {
             Glass.warn("淘宝:底色复查没去净 " + detail);
@@ -96,7 +98,25 @@ public final class TaobaoBaseColor {
         return sb.toString();
     }
 
+    // 淘宝官方命名底色层（锚点内）：背景层+分隔线，宿主写回时
+    // 按 id 名限深找到压透明，只压背景不动高度。
+    private static void namedLayers(View bar, ViewGroup g, State st, int depth) {
+        if (depth > 3) return;
+        for (int i = 0; i < g.getChildCount(); i++) {
+            View c = g.getChildAt(i);
+            String id = idName(c);
+            if ("uik_navigation_tab_background".equals(id)
+                    || "uik_navigation_tab_divide".equals(id)) {
+                press(bar, c, st);
+            }
+            if (c instanceof ViewGroup) {
+                namedLayers(bar, (ViewGroup) c, st, depth + 1);
+            }
+        }
+    }
+
     private static void apply(View bar, ViewGroup decor, int selected, State st, int left) {
+        if (bar instanceof ViewGroup) namedLayers(bar, (ViewGroup) bar, st, 0);
         ancestors(bar, st, 4, 2.5f);
         siblings(bar, st, 3.2f);
         UnifiedDock.reapplyTransparentNavExternal(bar);

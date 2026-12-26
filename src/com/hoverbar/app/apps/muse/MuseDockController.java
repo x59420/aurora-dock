@@ -112,6 +112,13 @@ public final class MuseDockController {
             h.layer.setAppearance(dark ? 2 : 1);
             h.layer.setTabs(NO_LABELS, officialIcons(h.act, false), h.selected);
             h.layer.setTabFills(officialIcons(h.act, true));
+            int[] badges = new int[5];
+            synchronized (CELLS) {
+                for (int i = 0; i < 5; i++) {
+                    badges[i] = CELLS[i] == null ? 0 : CELLS[i].badge;
+                }
+            }
+            h.layer.setBadges(badges);
         } catch (Throwable t) {
             Glass.warnOnce("muse-push-tabs", "Muse:Dock图标推送失败 " + t);
         }
@@ -156,6 +163,7 @@ public final class MuseDockController {
         int unselectedIconRes;
         boolean selected;
         String badgeSource = "未读";
+        int badge; // -1=红点(X.1G5 NotificationDot)，0=无
     }
 
     /** 角标参数当场实测：只记类型/值，不猜形态。 */
@@ -226,10 +234,25 @@ public final class MuseDockController {
             c.selectedIconRes = intField(args[4], "selectedIconRes");
             c.unselectedIconRes = intField(args[4], "unselectedIconRes");
             c.selected = Boolean.TRUE.equals(args[12]);
-            // args[5]/args[6] 疑似角标参数，形态未核实：当场记类型/值，
-            // 不猜数字/红点/文字/图片，核实前不画角标、不假报跟原生。
-            c.badgeSource = "A03 args[5]=" + argDesc(args[5])
-                    + " args[6]=" + argDesc(args[6]) + " 形态待核实未画";
+            // 角标只认 args[5]（X.1G7，args[6] 是 Function0 回调与
+            // 角标无关，旧版一起记是误读）。形态：X.1G5=NotificationDot
+            // 红点画 -1；X.1G4=Lightup 点亮标记、X.1G3=下方小条指示，
+            // 没真机样本先只记日志不画，画成红点环是错的。null=原生
+            // 角标表查不到这一格，即这一格确实没角标。
+            Object badgeArg = args[5];
+            String badgeClass = badgeArg == null ? null
+                    : badgeArg.getClass().getName();
+            if (badgeArg == null) {
+                c.badge = 0;
+                c.badgeSource = "无(args[5]=null，原生角标表无此格)";
+            } else if ("X.1G5".equals(badgeClass)) {
+                c.badge = -1;
+                c.badgeSource = "红点 args[5]=" + argDesc(badgeArg);
+            } else {
+                c.badge = 0;
+                c.badgeSource = "未画形态 args[5]=" + argDesc(badgeArg)
+                        + "（Lightup/小条指示，无真机样本先不画）";
+            }
             synchronized (CELLS) { CELLS[pos] = c; }
             noteCellVisual(pos, c);
             if (c.selected && acceptSelected(pos)) {

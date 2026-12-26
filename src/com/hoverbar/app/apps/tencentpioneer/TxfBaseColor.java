@@ -54,6 +54,8 @@ public final class TxfBaseColor {
                 Collections.synchronizedMap(new WeakHashMap<View, Integer>());
         final Map<View, Integer> topBaseline =
                 Collections.synchronizedMap(new WeakHashMap<View, Integer>());
+        final Map<View, Integer> lastGap =
+                Collections.synchronizedMap(new WeakHashMap<View, Integer>());
     }
 
     private static final Map<View, State> STATES =
@@ -237,8 +239,11 @@ public final class TxfBaseColor {
                 int bottom = bottomInDecor(v, decor);
                 int gap = screenH - bottom;
                 Integer bad = st.topBad.get(v);
+                Integer prevGap = st.lastGap.get(v);
                 if (gap > 2 && gap <= maxGap && (bad == null || bad < 2)
+                        && (prevGap == null || Math.abs(prevGap - gap) > 2)
                         && !isAncestorOf(v, bar)) {
+                    st.lastGap.put(v, gap);
                     int topBefore = topInDecor(v, decor);
                     Integer base = st.topBaseline.get(v);
                     if (base == null) st.topBaseline.put(v, topBefore);
@@ -354,7 +359,8 @@ public final class TxfBaseColor {
                     + " Pager背景=" + (pagerBg == 0 ? "无"
                             : "0x" + Integer.toHexString(pagerBg))
                     + " 导航栏=" + (nav == Color.TRANSPARENT
-                            ? "透明" : "未透明0x" + Integer.toHexString(nav));
+                            ? "透明" : "未透明0x" + Integer.toHexString(nav))
+                    + UnifiedDock.ancestorWindowTruthExternal(bar);
             if (exposed <= 2 && nav == Color.TRANSPARENT
                     && (root == null || root.getBackground() == null)) {
                 Glass.log("腾讯先锋:底色复查实测 " + detail);

@@ -74,6 +74,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import java.util.function.Consumer
 import java.util.function.IntConsumer
@@ -891,6 +892,8 @@ private fun GlassSurface(
                     // 以前写的是 toInt()，从第 1 格拖到第 2 格要等进度到 1.0 才换，
                     // 中间那一段「原来选中的那颗一直亮着」，看起来就是没跟手。
                     val followed = drag.roundToInt().coerceIn(0, labels.lastIndex)
+                    // 胶囊精确位置 drag（格为单位）：每格选中态比例 =
+                    // 胶囊盖住该格的比例，照到一点变一点。
                     // 取样层（被拎起来那颗胶囊的底图）里，每一格都按「已经拎起来」画：
                     // 这样拖动时慢慢滑过去的那一颗，图标和字一直保持着色 + 实心，
                     // 不会「胶囊滑到了、里面却还是线框」。主层不受影响。
@@ -899,7 +902,12 @@ private fun GlassSurface(
                     val noIcons = icons.all { it == null }
                     labels.forEachIndexed { index, label ->
                         val isSelected = index == followed
-                        val showFill = sampled || isSelected
+                        val overlap = if (sampled || collapse > 0f) {
+                            if (isSelected) 1f else 0f
+                        } else {
+                            (1f - abs(drag - index)).coerceIn(0f, 1f)
+                        }
+                        val showFill = sampled || overlap > 0.5f
                         // 收起：非选中格前半程淡出；选中格滑到圆心，图标放大到
                         // 24dp（用户定，29dp 太大）。旧版缩到 0.78 只剩约 19dp，
                         // 圆里看着太小，不再缩小。
@@ -946,11 +954,12 @@ private fun GlassSurface(
                             // 无标签（纯图标格）图标本就居中，不移。
                             val iconCenterShiftDp = if (isSelected && label.isNotEmpty()
                                 && !noIcons) 8f * collapse else 0f
-                            val nativeIcon = if (showFill) {
-                                fills.getOrNull(index) ?: icons.getOrNull(index)
-                            } else {
-                                displayIcons.getOrNull(index)
-                            }
+                            val lineIcon = displayIcons.getOrNull(index)
+                            val fillIcon = fills.getOrNull(index)
+                                ?: icons.getOrNull(index)
+                            val nativeIcon = if (!sampled && collapse == 0f
+                                && lineIcon != null && fillIcon != null) fillIcon
+                            else if (showFill) fillIcon else lineIcon
                             // 选中实心图原图原色完全不动；未选中方式2 只翻黑白灰、
                             // 彩色保留（用户 2026-12-19 选定，21 家同步）。
                             // 文字跟随当前显示那张图标的主色（未选中取翻完后的主色）。
@@ -975,11 +984,35 @@ private fun GlassSurface(
                             // 用户明确要求：**只显示原生图标，不要线稿代替**。
                             // 取不到图标就只留文字。
                             if (icons.isNotEmpty() && nativeIcon != null) {
+                                Box {
+                                // 主层线框打底、实心按胶囊盖住比例叠加：
+                                // 胶囊照到一点，选中态就显示一点。
+                                if (!sampled && collapse == 0f
+                                        && lineIcon != null && fillIcon != null
+                                        && lineIcon !== fillIcon) {
+                                    androidx.compose.foundation.Image(
+                                        bitmap = lineIcon,
+                                        contentDescription = null,
+                                        modifier = iconSizeModifier
+                                            .graphicsLayer {
+                                                translationY = with(density) {
+                                                    iconCenterShiftDp.dp.toPx()
+                                                }
+                                            },
+                                        filterQuality = FilterQuality.High,
+                                        colorFilter = null
+                                    )
+                                }
                                 androidx.compose.foundation.Image(
                                     bitmap = nativeIcon,
                                     contentDescription = null,
                                     modifier = iconSizeModifier
                                         .graphicsLayer {
+                                            alpha = if (!sampled && collapse == 0f
+                                                && lineIcon != null
+                                                && fillIcon != null
+                                                && lineIcon !== fillIcon) overlap
+                                            else 1f
                                             translationY = with(density) {
                                                 iconCenterShiftDp.dp.toPx()
                                             }
@@ -990,6 +1023,7 @@ private fun GlassSurface(
                                     // 原图原色：不加任何 colorFilter。
                                     colorFilter = null
                                 )
+                                }
                             }
                             // 原生没文字就不塞空 Text —— 空 Text 照样占行高，
                             // 图标会被顶在上面；没有这个兄弟节点图标自然居中。

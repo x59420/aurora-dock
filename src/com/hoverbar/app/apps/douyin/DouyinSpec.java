@@ -31,6 +31,56 @@ public final class DouyinSpec implements UnifiedDock.Spec {
     }
     // 原生栏 alpha 写回拦截（旧版每帧复压的钩子版，只动抖音）。
     @Override public boolean keepNativeBarAlphaZero() { return true; }
+    @Override public boolean popupSlot(int index) { return index == 2; }
+
+    // 抖音标签/角标本家读法：BottomTab 标题层不在格内扫描范围
+    // （日志5格标签全无、消息73误读成标签），反射原生 getter 读。
+    @Override public String cellLabel(int index, View cell) {
+        if (index == 2) return "";
+        try {
+            Object title = cell.getClass().getMethod("getTabTitle").invoke(cell);
+            if (title instanceof android.widget.TextView) {
+                CharSequence t = ((android.widget.TextView) title).getText();
+                if (t != null && t.length() > 0) return t.toString();
+            }
+            if (title instanceof View) {
+                CharSequence cd = ((View) title).getContentDescription();
+                if (cd != null && cd.length() > 0) {
+                    return cd.toString().replace("，按钮", "").trim();
+                }
+            }
+            Object desc = cell.getClass().getMethod("getTabDesc").invoke(cell);
+            if (desc != null && desc.toString().length() > 0) {
+                return desc.toString();
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    @Override public Integer cellBadge(int index, View cell) {
+        try {
+            Object count = cell.getClass().getMethod("getBadgeCount").invoke(cell);
+            if (count instanceof Number && ((Number) count).intValue() > 0) {
+                int v = ((Number) count).intValue();
+                return v > 99 ? 100 : v;
+            }
+            Object text = cell.getClass().getMethod("getBadgeText").invoke(cell);
+            if (text != null && text.toString().trim().length() > 0) {
+                try {
+                    int v = Integer.parseInt(text.toString().trim().replace("+", ""));
+                    if (v > 0) return v > 99 ? 100 : v;
+                } catch (Throwable ignored) {
+                }
+            }
+            Object dot = cell.getClass().getMethod("getTabCountDot").invoke(cell);
+            if (dot instanceof View && ((View) dot).isShown()) return -1;
+            return 0;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
     @Override public String category() { return "视频"; }
     @Override public String shortName() { return "DY"; }
     @Override public String desc() { return "底部五格"; }
