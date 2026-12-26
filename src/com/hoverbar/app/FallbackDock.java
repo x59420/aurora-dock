@@ -199,6 +199,11 @@ public final class FallbackDock implements DockLayer {
     }
 
     @Override
+    public void setOnDraggingChanged(Consumer<Boolean> listener) {
+        glass.setOnDraggingChanged(listener);
+    }
+
+    @Override
     public boolean isBroken() {
         return false;
     }
@@ -246,6 +251,21 @@ public final class FallbackDock implements DockLayer {
         private boolean dark = true;
         private float downX = -1f;
         private float downY = -1f;
+        private int dragStartIndex = -1;
+        private float dragIndex = -1f;
+        private float grabOffset;
+        private boolean dragTakenOver;
+        private Consumer<Boolean> draggingListener;
+
+        void setOnDraggingChanged(Consumer<Boolean> listener) {
+            draggingListener = listener;
+        }
+
+        private void notifyDragging(boolean value) {
+            if (draggingListener != null) {
+                try { draggingListener.accept(value); } catch (Throwable ignored) { }
+            }
+        }
 
         boolean hasDrawn;
         boolean disposed;
@@ -426,6 +446,20 @@ public final class FallbackDock implements DockLayer {
             stroke.setColor(0x40FFFFFF);
             canvas.drawRoundRect(box, radius, radius, stroke);
 
+            // 选中/拖动高亮胶囊：拖动时按手指绝对位置跟随。
+            if (labels.length > 0) {
+                float cellW = tabs.width() / (float) labels.length;
+                float shown = dragIndex >= 0f ? dragIndex : selected;
+                float left = tabs.left + shown * cellW + dp(4f);
+                float top = tabs.top + dp(4f);
+                RectF capsule = new RectF(left, top,
+                        left + cellW - dp(8f), tabs.bottom - dp(4f));
+                fill.setStyle(Paint.Style.FILL);
+                fill.setColor(dark ? 0x2EFFFFFF : 0x1A000000);
+                float cr = capsule.height() / 2f;
+                canvas.drawRoundRect(capsule, cr, cr, fill);
+            }
+
             drawTabs(canvas);
 
             hasDrawn = true;
@@ -491,7 +525,8 @@ public final class FallbackDock implements DockLayer {
 
             for (int i = 0; i < count; i++) {
                 float cx = tabs.left + cell * (i + 0.5f);
-                boolean on = i == selected;
+                boolean on = i == (dragIndex >= 0f
+                        ? Math.round(dragIndex) : selected);
                 Bitmap icon = i < icons.length ? icons[i] : null;
                 // 选中格/头像/保留原色格不动；未选中翻黑白灰（方式2）。
                 boolean exempt = on || (i < avatars.length && avatars[i])
@@ -608,27 +643,78 @@ public final class FallbackDock implements DockLayer {
 
         @Override
         public boolean onTouchEvent(MotionEvent event) {
+            int count = Math.max(1, labels.length);
+            float cell = tabs.width() / (float) count;
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     downX = event.getX();
                     downY = event.getY();
-                    return inside(downX, downY);
-                case MotionEvent.ACTION_UP:
-                    if (downX >= 0 && inside(downX, downY) && inside(event.getX(), event.getY())) {
-                        int count = Math.max(1, labels.length);
-                        float cell = tabs.width() / (float) count;
-                        int index = (int) ((event.getX() - tabs.left) / cell);
-                        if (index >= 0 && index < count) {
-                            log.accept("兜底 Dock 点击第 " + index + " 格");
-                            onTab.accept(index);
+                    if (!inside(downX, downY) || cell <= 0f) return false;
+                    dragStartIndex = selected;
+                    int pressed = Math.max(0, Math.min(count - 1,
+                            (int) ((downX - tabs.left) / cell)));
+                    dragIndex = pressed;
+                    grabOffset = downX - (tabs.left + pressed * cell);
+                    dragTakenOver = false;
+                    notifyDragging(true);
+                    invalidate();
+                    return true;
+                case MotionEvent.ACTION_MOVE:
+                    if (downX < 0f || cell <= 0f) return false;
+                    if (!dragTakenOver
+                            && Math.abs(event.getX() - downX)
+                                    < android.view.ViewConfiguration.get(getContext())
+                                            .getScaledTouchSlop()) {
+                        return true;
+                    }
+                    if (!dragTakenOver) {
+                        dragTakenOver = true;
+                        log.accept("长按拖动高亮跟手触发 按下格="
+                                + Math.round(dragIndex) + " 原选中格=" + dragStartIndex
+                                + " 渲染器=FallbackDock");
+                    }
+                    float chipLeft = Math.max(tabs.left, Math.min(
+                            tabs.left + (count - 1) * cell,
+                            event.getX() - grabOffset));
+                    dragIndex = (chipLeft - tabs.left) / cell;
+                    invalidate();
+                    return true;
+                case MotionEvent.ACTION_UP: {
+                    boolean wasDown = downX >= 0f;
+                    boolean taken = dragTakenOver;
+                    int target = Math.max(0, Math.min(count - 1,
+                            Math.round(dragIndex >= 0f ? dragIndex : selected)));
+                    downX = -1f;
+                    downY = -1f;
+                    dragIndex = -1f;
+                    dragTakenOver = false;
+                    notifyDragging(false);
+                    invalidate();
+                    if (wasDown && inside(event.getX(), event.getY())) {
+                        if (taken) {
+                            log.accept("长按拖动高亮跟手松手切页 落点格=" + target
+                                    + " 原选中格=" + dragStartIndex);
                         }
+                        onTab.accept(target);
+                    } else if (taken) {
+                        log.accept("长按拖动高亮跟手取消恢复 原选中格="
+                                + dragStartIndex + " 原因=抬起滑出Dock");
+                    }
+                    dragStartIndex = -1;
+                    return true;
+                }
+                case MotionEvent.ACTION_CANCEL:
+                    if (dragTakenOver) {
+                        log.accept("长按拖动高亮跟手取消恢复 原选中格="
+                                + dragStartIndex + " 原因=手势取消");
                     }
                     downX = -1f;
                     downY = -1f;
-                    return true;
-                case MotionEvent.ACTION_CANCEL:
-                    downX = -1f;
-                    downY = -1f;
+                    dragIndex = -1f;
+                    dragTakenOver = false;
+                    dragStartIndex = -1;
+                    notifyDragging(false);
+                    invalidate();
                     return false;
                 default:
                     return true;

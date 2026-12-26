@@ -44,7 +44,7 @@ rm -f src/com/hoverbar/app/BarProbe.java src/com/hoverbar/app/NativeBarDock.java
 find src/com/hoverbar/app/apps -type f \( -name '*.java' -o -name '*.kt' \) \
   ! -name '*Spec.java' ! -name '*Entry.java' ! -name 'HostRegistry.java' \
   ! -name 'DouyinSideRail.java' ! -name 'MuseAssets.java' ! -name 'MuseBarHook.java' \
-  ! -name 'MuseDockController.java' ! -name 'MuseComposerGlass.java' ! -name 'TelecomEntryImpl.java' \
+  ! -name 'MuseDockController.java' ! -name 'TelecomEntryImpl.java' \
   ! -name 'SimuBaseColor.java' ! -name 'TxfBaseColor.java' ! -name 'TxfHighlight.java' \
   ! -name 'MomoBaseColor.java'  ! -name 'YoutubeAvatar.java' ! -name 'YoutubeShortsLift.java' \
   ! -name 'YoutubeScrollCollapse.java' \

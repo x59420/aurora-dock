@@ -23,7 +23,7 @@ import kotlin.time.TimeSource
 class DampedDragAnimation(
     private val animationScope: CoroutineScope,
     val initialValue: Float,
-    val valueRange: ClosedRange<Float>,
+    valueRange: ClosedRange<Float>,
     val visibilityThreshold: Float,
     val initialScale: Float,
     val pressedScale: Float,
@@ -32,6 +32,13 @@ class DampedDragAnimation(
     val onDragCancelled: DampedDragAnimation.() -> Unit = onDragStopped,
     val onDrag: DampedDragAnimation.(size: IntSize, dragAmount: Offset) -> Unit,
 ) {
+
+    var valueRange: ClosedRange<Float> = valueRange
+        private set
+
+    fun updateValueRange(range: ClosedRange<Float>) {
+        if (range.endInclusive >= range.start) valueRange = range
+    }
 
     private val valueAnimationSpec =
         spring(1f, 1000f, visibilityThreshold)

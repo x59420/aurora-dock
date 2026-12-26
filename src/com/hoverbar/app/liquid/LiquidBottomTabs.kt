@@ -34,10 +34,12 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -134,6 +136,15 @@ fun LiquidBottomTabs(
     val animationScope = rememberCoroutineScope()
     var draggedPx = 0f
     var currentIndex by remember { mutableIntStateOf(selectedIndex) }
+    var dragging by remember { mutableStateOf(false) }
+    var pendingExternalSelected by remember { mutableIntStateOf(-1) }
+    val tabsCountNow by rememberUpdatedState(tabsCount)
+    val isLtrNow by rememberUpdatedState(isLtr)
+    val densityNow by rememberUpdatedState(density)
+    fun notifyDragging(value: Boolean) {
+        dragging = value
+        onDraggingChanged(value)
+    }
     var suppressClickUntilMs by remember { mutableLongStateOf(0L) }
     val onSelectedUpdated by rememberUpdatedState(onSelected)
 
@@ -175,28 +186,28 @@ fun LiquidBottomTabs(
         // 高光着色器每帧重建（RuntimeShader 反复编译）压满主线程。
         // 回调里读最新值，对象本身只按结构参数重建。
         val tabWidthNow by rememberUpdatedState(tabWidth)
-        val dampedDragAnimation = remember(animationScope, tabsCount, density, isLtr) {
+        val dampedDragAnimation = remember(animationScope, isLtr) {
             DampedDragAnimation(
                 animationScope = animationScope,
                 initialValue = selectedIndex.toFloat(),
-                valueRange = 0f..(tabsCount - 1).toFloat(),
+                valueRange = 0f..(tabsCountNow - 1).toFloat(),
                 visibilityThreshold = 0.001f,
                 initialScale = 1f,
                 pressedScale = 78f / 56f,
                 onDragStarted = {
                     // 原版：按下不跳格；点按切页靠每格 clickable。
                     draggedPx = 0f
-                    onDraggingChanged(true)
+                    notifyDragging(true)
                 },
                 onDragStopped = {
-                    val targetIndex = targetValue.roundToInt().coerceIn(0, tabsCount - 1)
+                    val targetIndex = targetValue.roundToInt().coerceIn(0, tabsCountNow - 1)
                     // 点按（几乎无位移）不改选中，交给 clickable，避免竞态回滚；
                     // 重复点当前格也回调宿主（抖音回顶部靠这个）。
                     if (abs(draggedPx) > tabWidthNow * 0.1f && currentIndex != targetIndex) {
                         currentIndex = targetIndex
                         onSelectedUpdated(targetIndex)
                     }
-                    onDraggingChanged(false)
+                    notifyDragging(false)
                     updateValue(
                         if (abs(draggedPx) > tabWidthNow * 0.1f) targetIndex.toFloat()
                         else currentIndex.toFloat()
@@ -206,7 +217,7 @@ fun LiquidBottomTabs(
                     }
                 },
                 onDragCancelled = {
-                    onDraggingChanged(false)
+                    notifyDragging(false)
                     updateValue(currentIndex.toFloat())
                     animationScope.launch {
                         offsetAnimation.animateTo(0f, spring(1f, 300f, 0.5f))
@@ -216,7 +227,7 @@ fun LiquidBottomTabs(
                     if (tabWidthNow > 0f && dragAmount.x != 0f) {
                         updateValue(
                             (targetValue + dragAmount.x / tabWidthNow * if (isLtr) 1f else -1f)
-                                .fastCoerceIn(0f, (tabsCount - 1).toFloat())
+                                .fastCoerceIn(0f, (tabsCountNow - 1).toFloat())
                         )
                         draggedPx += dragAmount.x
                         animationScope.launch {
@@ -227,12 +238,21 @@ fun LiquidBottomTabs(
             )
         }
 
+        SideEffect {
+            dampedDragAnimation.updateValueRange(0f..(tabsCountNow - 1).toFloat())
+        }
+
         // content 只需要最近格决定高亮：derivedStateOf 收窄重组。
         val nearestProgress by remember(dampedDragAnimation) {
             derivedStateOf { dampedDragAnimation.progress.value.roundToInt().toFloat() }
         }
+        // 拖动中宿主刷新推回旧选中不许把高亮拽回去（Muse 不频繁
+        // 刷新所以能拖，其它宿主刷新频繁是拖不动的差别之一）：
+        // 拖动期间外部选中先记下，取消时再同步，松手切页以落点为准。
         LaunchedEffect(selectedIndex) {
-            if (currentIndex != selectedIndex) {
+            if (dragging) {
+                pendingExternalSelected = selectedIndex
+            } else if (currentIndex != selectedIndex) {
                 currentIndex = selectedIndex
                 dampedDragAnimation.animateToValue(selectedIndex.toFloat())
             }
@@ -273,18 +293,21 @@ fun LiquidBottomTabs(
         // inspectDragGestures 按下即开始，0.2.149 的系统长按检测被
         // 格子 clickable 消费挡住、0.2.151 的 180ms 接管被指不灵敏，
         // 两者都不再用）。收起成圆不拖，整颗圆只点开。
-        val wholeBarDragModifier = if (collapsed) Modifier else Modifier.pointerInput(
-            tabsCount, isLtr, density
-        ) {
+        // pointerInput 不带 tabsCount/isLtr/density 键：宿主刷新重组
+        // 时键变化会重启手势协程，拖动中途被取消（Muse 格数固定、
+        // 不频繁刷新所以能拖）。最新值走 rememberUpdatedState 读。
+        val wholeBarDragModifier = if (collapsed) Modifier else Modifier.pointerInput(Unit) {
             awaitEachGesture {
                 val down = awaitFirstDown(false, PointerEventPass.Initial)
                 val widthPx = size.width.toFloat()
                 val tabW = tabWidthNow
                 if (tabW <= 0f || widthPx <= 0f) return@awaitEachGesture
-                val contentStart = 4f.dp.toPx()
-                fun logicalX(x: Float) = if (isLtr) x else widthPx - x
+                val count = tabsCountNow
+                val ltr = isLtrNow
+                val contentStart = with(densityNow) { 4f.dp.toPx() }
+                fun logicalX(x: Float) = if (ltr) x else widthPx - x
                 fun indexAt(x: Float): Int =
-                    ((x - contentStart) / tabW).toInt().coerceIn(0, tabsCount - 1)
+                    ((x - contentStart) / tabW).toInt().coerceIn(0, count - 1)
                 val downX = logicalX(down.position.x)
                 val pressedIndex = indexAt(downX)
                 val startIndex = currentIndex
@@ -293,7 +316,8 @@ fun LiquidBottomTabs(
                 var takenOver = false
                 var lastNearest = pressedIndex
                 draggedPx = 0f
-                onDraggingChanged(true)
+                pendingExternalSelected = -1
+                notifyDragging(true)
                 dampedDragAnimation.press()
                 // 同设置页底栏：按下任意一格，高亮先滑到那一格。
                 dampedDragAnimation.updateValue(pressedIndex.toFloat())
@@ -311,7 +335,7 @@ fun LiquidBottomTabs(
                         }
                         if (!change.pressed) { cancelled = true; break }
                         val rawDelta = change.positionChange().x
-                        val delta = if (isLtr) rawDelta else -rawDelta
+                        val delta = if (ltr) rawDelta else -rawDelta
                         selectionX += delta
                         draggedPx = selectionX - downX
                         if (!takenOver) {
@@ -331,7 +355,7 @@ fun LiquidBottomTabs(
                         val chipLeft = (logicalX(change.position.x) - grabOffset)
                             .coerceIn(
                                 contentStart,
-                                contentStart + (tabsCount - 1) * tabW
+                                contentStart + (count - 1) * tabW
                             )
                         dampedDragAnimation.updateValue((chipLeft - contentStart) / tabW)
                         animationScope.launch {
@@ -344,7 +368,7 @@ fun LiquidBottomTabs(
                         }
                     }
                 } finally {
-                    onDraggingChanged(false)
+                    notifyDragging(false)
                     dampedDragAnimation.release()
                     animationScope.launch {
                         offsetAnimation.animateTo(0f, spring(1f, 300f, 0.5f))
@@ -367,7 +391,10 @@ fun LiquidBottomTabs(
                     // 抬起落在按下格内时高亮已在那格，clickable 随后切页。
                     // 抬起滑出按下格且没接管拖动：高亮回原选中格。
                     if (indexAt(logicalX(up.position.x)) != pressedIndex) {
-                        dampedDragAnimation.updateValue(startIndex.toFloat())
+                        val restore = if (pendingExternalSelected >= 0)
+                            pendingExternalSelected else startIndex
+                        currentIndex = restore
+                        dampedDragAnimation.updateValue(restore.toFloat())
                         onDragLog(
                             "长按拖动高亮跟手取消恢复 原选中格=" + startIndex +
                             " 原因=抬起滑出按下格"
@@ -377,7 +404,10 @@ fun LiquidBottomTabs(
                     // 取消拖动：高亮回到原来选中格，不切页。
                     suppressClickUntilMs =
                         android.os.SystemClock.uptimeMillis() + 300L
-                    dampedDragAnimation.updateValue(startIndex.toFloat())
+                    val restore = if (pendingExternalSelected >= 0)
+                        pendingExternalSelected else startIndex
+                    currentIndex = restore
+                    dampedDragAnimation.updateValue(restore.toFloat())
                     onDragLog(
                         "长按拖动高亮跟手取消恢复 原选中格=" + startIndex +
                         " 原因=" + if (cancelled) "手势取消" else "无抬起事件"

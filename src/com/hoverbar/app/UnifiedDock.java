@@ -126,19 +126,6 @@ public final class UnifiedDock {
          */
         default boolean isScrollTopSignal(View v) { return false; }
         /**
-         * 本家别人主页页头信号 View（YouTube channel_header /
-         * collapsing_header_container）：只给首页来源别人主页量
-         * 页头初始顶部基准，刚进入就是顶部，页头顶边/底边/高度
-         * 离开初始位置一点就没到顶。默认无信号，其它家不变。
-         */
-        default boolean isScrollTopHeaderSignal(View v) { return false; }
-        /**
-         * 本家别人主页顶栏小标题信号 View（YouTube action_bar_title）：
-         * 小频道名出现说明页头已经滑离初始顶部，只作首页来源
-         * 别人主页严格顶部的否决证据和日志。默认无信号。
-         */
-        default boolean isScrollTopTitleSignal(View v) { return false; }
-        /**
          * 本家滑动收圆界面展开停留自动收圆毫秒数（YouTube Shorts
          * 30 秒）：只在滑动收圆界面本身展开时计时，离开界面、面板
          * 全藏、别人主页和已收圆都不计时。默认 0 关，其它家不变。
@@ -209,12 +196,6 @@ public final class UnifiedDock {
     /** 本家首页列表信号 View（判据在 Spec，如 YouTube 首页列表）：实测到顶才自动展开。 */
     private static final Set<View> SCROLL_TOP_SIGNALS =
             Collections.newSetFromMap(new WeakHashMap<View, Boolean>());
-    /** 本家别人主页页头信号 View（YouTube channel_header）：量初始顶部基准。 */
-    private static final Set<View> SCROLL_TOP_HEADER_SIGNALS =
-            Collections.newSetFromMap(new WeakHashMap<View, Boolean>());
-    /** 本家别人主页顶栏小标题信号 View（YouTube action_bar_title）。 */
-    private static final Set<View> SCROLL_TOP_TITLE_SIGNALS =
-            Collections.newSetFromMap(new WeakHashMap<View, Boolean>());
 
     private static final class Holder {
         View bar;
@@ -237,21 +218,6 @@ public final class UnifiedDock {
         long shortsTouchAt;
         long homeTopDownStartAt;
         long homeTopWarnedFor;
-        // 首页来源别人主页页头初始基准：刚进入就是顶部（第二张图），
-        // 页头顶边/底边/高度离开这组初始值一点就没到顶。
-        // 首页来源别人主页会话锁存：订阅信号随页头折叠可能闪断，
-        // 只要页头还在场就仍算首页别人主页，不许掉回首页判据或
-        // 普通别人主页下滑直接展开（0.2.170 真机还是上一版情况）。
-        boolean homeChannelSession;
-        long homeChannelEnteredAt;
-        int channelHeaderBaselineGen;
-        long channelHeaderBaselineAt;
-        String channelHeaderBaselineReason = "";
-        View channelHeaderBaselineView;
-        int channelHeaderInitialTop;
-        int channelHeaderInitialBottom;
-        int channelHeaderInitialHeight;
-        boolean channelHeaderBaselineSet;
         boolean autoCollapseArmed;
         int autoCollapseGen;
         long autoCollapseDeadline;
@@ -296,6 +262,10 @@ public final class UnifiedDock {
         int origWinFlags;
         int origSysUi;
         Rect tabsRect = new Rect();
+        Rect lastRegion = new Rect();
+        Rect lastTabs = new Rect();
+        boolean dragging;
+        boolean refreshPending;
         String mountFailReason = "";
     }
 
@@ -359,12 +329,6 @@ public final class UnifiedDock {
             }
             synchronized (SCROLL_TOP_SIGNALS) {
                 SCROLL_TOP_SIGNALS.remove(v);
-            }
-            synchronized (SCROLL_TOP_HEADER_SIGNALS) {
-                SCROLL_TOP_HEADER_SIGNALS.remove(v);
-            }
-            synchronized (SCROLL_TOP_TITLE_SIGNALS) {
-                SCROLL_TOP_TITLE_SIGNALS.remove(v);
             }
         });
     }
@@ -831,37 +795,6 @@ public final class UnifiedDock {
                     + " 能上滚=" + v.canScrollVertically(-1)
                     + " 能下滚=" + v.canScrollVertically(1));
         }
-        if (spec != null && spec.isScrollTopHeaderSignal(v)) {
-            synchronized (SCROLL_TOP_HEADER_SIGNALS) {
-                SCROLL_TOP_HEADER_SIGNALS.add(v);
-            }
-            String sigId = "?";
-            try { sigId = v.getResources().getResourceEntryName(v.getId()); }
-            catch (Throwable ignored) {}
-            int[] loc = new int[2];
-            v.getLocationOnScreen(loc);
-            Glass.log(spec.label() + ":别人主页页头信号出现 id=" + sigId
-                    + " 类=" + v.getClass().getName()
-                    + " 实测显示中=" + v.isShown()
-                    + " 顶边=" + loc[1] + " 高=" + v.getHeight());
-            for (Holder h : new ArrayList<>(HOLDERS.values())) {
-                if (h != null && h.live && h.homeChannelSession) {
-                    captureChannelHeaderBaseline(h, "页头信号出现", false);
-                }
-            }
-        }
-        if (spec != null && spec.isScrollTopTitleSignal(v)) {
-            synchronized (SCROLL_TOP_TITLE_SIGNALS) {
-                SCROLL_TOP_TITLE_SIGNALS.add(v);
-            }
-            String sigId = "?";
-            try { sigId = v.getResources().getResourceEntryName(v.getId()); }
-            catch (Throwable ignored) {}
-            Glass.log(spec.label() + ":别人主页顶栏小标题信号出现 id=" + sigId
-                    + " 类=" + v.getClass().getName()
-                    + " 实测显示中=" + v.isShown()
-                    + " alpha=" + v.getAlpha() + " 高=" + v.getHeight());
-        }
         if (spec != null && spec.isNoCollapseSignal(v)) {
             synchronized (NO_COLLAPSE_SIGNALS) { NO_COLLAPSE_SIGNALS.add(v); }
             int sel = -1;
@@ -1000,6 +933,16 @@ public final class UnifiedDock {
             h.decor.addView(layer.view(), new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT));
+            // 与 Muse 控制器一致：玻璃层明确在挡板之上。只在挂载时
+            // 置顶一次，不在显隐/刷新时反复置顶盖住宿主弹层。
+            layer.view().bringToFront();
+            layer.setOnDraggingChanged(dragging -> {
+                h.dragging = Boolean.TRUE.equals(dragging);
+                if (!h.dragging && h.refreshPending) {
+                    h.refreshPending = false;
+                    refreshSoon(h);
+                }
+            });
         } catch (Throwable t) {
             Glass.warn(spec.label() + ":玻璃层挂不上窗口，保留原生栏 " + t);
             teardown(h, false);
@@ -1590,7 +1533,6 @@ public final class UnifiedDock {
     }
 
     private static String scrollSource(Holder h, boolean surface, boolean channel) {
-        if (channel && h.homeChannelSession && !surface) return "首页别人主页";
         if (channel && h.channelFromShorts && !surface) return "Shorts别人主页";
         if (channel && !surface && h.selected == 0) return "首页别人主页";
         if (channel) return "别人主页";
@@ -1603,9 +1545,9 @@ public final class UnifiedDock {
      * 本家滑动方向信号（YouTube 触摸旁观实测）：上滑收圆；下滑展开
      * 只有一个顶部特例——首页非手动展开没在顶部时下滑收圆/保持圆，
      * 收成圆后点圆手动展开再下滑保持展开、不重新收圆，列表真正滑回
-     * 最顶部也自动展开；Shorts 来源别人主页下滑不自动展开、到顶才
+     * 最顶部也自动展开；首页/Shorts 来源别人主页下滑不自动展开、到顶才
      * 展开，点圆手动展开后下滑又收圆（到顶除外）。
-     * Shorts 本身和非 Shorts 来源别人主页下滑展开。
+     * Shorts 本身和其它来源别人主页下滑展开。
      * 评论/搜索全藏期间不受理。日志记来源、方向、到顶实测和结果。
      */
     public static boolean onScrollDirectionExternal(Activity act, boolean up, int dyPx) {
@@ -1621,7 +1563,7 @@ public final class UnifiedDock {
             return false;
         }
         boolean surface = scrollSurfaceSignalVisible();
-        boolean channel = effectiveChannel(h);
+        boolean channel = collapseSignalVisible();
         boolean panel = noCollapseSignalVisible();
         boolean hide = hideSignalVisible()
                 && (spec.hideSignalTab() < 0 || h.selected == spec.hideSignalTab());
@@ -1639,20 +1581,20 @@ public final class UnifiedDock {
                     + " Shorts来源别人主页=" + h.channelFromShorts);
             return false;
         }
-        boolean home = h.selected == 0 && !surface && !channel
-                && !h.homeChannelSession;
+        boolean home = h.selected == 0 && !surface && !channel;
         boolean shortsChannel = channel && h.channelFromShorts && !surface;
-        // 首页进别人主页此前不走顶部判定、下滑直接展开，列表离开
-        // 顶部一点也像识别到顶部（2026-12-26 真机）。只给这一处
-        // 接严格顶部判定；其它非 Shorts 来源别人主页下滑展开不变。
+        // 首页进别人主页与 Shorts 进别人主页同方式（2026-12-26
+        // 山口确认 Shorts 别人主页已达到要求，首页别人主页按同一
+        // 方式）：进入不收、上滑收圆、下滑没到列表顶部不展开、
+        // 到顶部展开、手动展开后下滑再收。初始位置严格认顶部
+        // 那套已删，不再量页头初始基准。
         boolean homeChannel = channel && !surface
-                && (h.homeChannelSession
-                        || (!h.channelFromShorts && h.selected == 0));
+                && !h.channelFromShorts && h.selected == 0;
         if (!up && (home || shortsChannel || homeChannel)) {
             String dockBefore = h.layer.view().getVisibility() != View.VISIBLE
                     ? "全藏" : h.collapsed ? "收成圆" : "展开";
             String expandReasonBefore = h.scrollExpandReason;
-            String measured = scrollTopMeasured(h, shortsChannel || homeChannel, homeChannel);
+            String measured = scrollTopMeasured(h, shortsChannel || homeChannel);
             if (measured == null) {
                 Glass.warn(spec.label() + ":" + source
                         + "下滑没实测到列表信号，不能判断是否到顶部，"
@@ -1788,9 +1730,8 @@ public final class UnifiedDock {
         }
         if (h == null || h.layer == null || !h.scrollCollapsed) return 0;
         boolean surface = scrollSurfaceSignalVisible();
-        boolean channel = effectiveChannel(h);
-        boolean home = h.selected == 0 && !surface && !channel
-                && !h.homeChannelSession;
+        boolean channel = collapseSignalVisible();
+        boolean home = h.selected == 0 && !surface && !channel;
         if (!home || h.externalHidden || noCollapseSignalVisible()
                 || hideSignalVisible()) return 0;
         if (downStartAt > 0 && h.homeTopDownStartAt != downStartAt) {
@@ -1798,7 +1739,7 @@ public final class UnifiedDock {
             Glass.log(spec.label() + ":首页下滑开始 时刻=" + downStartAt
                     + " 阶段=" + phase + " Dock=收成圆");
         }
-        String measured = scrollTopMeasured(h, false, false);
+        String measured = scrollTopMeasured(h, false);
         if (measured == null) {
             if (h.homeTopWarnedFor != downStartAt) {
                 h.homeTopWarnedFor = downStartAt;
@@ -1835,8 +1776,8 @@ public final class UnifiedDock {
     }
 
     /**
-     * 列表到顶复查（手指抬起后惯性滑到顶部时调用）：首页和 Shorts
-     * 来源别人主页 Dock 收成圆时受理，实测列表不能再往上滚才自动
+     * 列表到顶复查（手指抬起后惯性滑到顶部时调用）：首页和
+     * 首页/Shorts 来源别人主页 Dock 收成圆时受理，实测列表不能再往上滚才自动
      * 展开。返回是否已经展开。
      */
     public static boolean onScrollTopCheckExternal(Activity act) {
@@ -1847,17 +1788,15 @@ public final class UnifiedDock {
         }
         if (h == null || h.layer == null || !h.scrollCollapsed) return false;
         boolean surface = scrollSurfaceSignalVisible();
-        boolean channel = effectiveChannel(h);
-        boolean home = h.selected == 0 && !surface && !channel
-                && !h.homeChannelSession;
+        boolean channel = collapseSignalVisible();
+        boolean home = h.selected == 0 && !surface && !channel;
         boolean shortsChannel = channel && h.channelFromShorts && !surface;
         boolean homeChannel = channel && !surface
-                && (h.homeChannelSession
-                        || (!h.channelFromShorts && h.selected == 0));
+                && !h.channelFromShorts && h.selected == 0;
         if ((!home && !shortsChannel && !homeChannel) || noCollapseSignalVisible()
                 || hideSignalVisible() || h.externalHidden) return false;
         String source = scrollSource(h, surface, channel);
-        String measured = scrollTopMeasured(h, shortsChannel || homeChannel, homeChannel);
+        String measured = scrollTopMeasured(h, shortsChannel || homeChannel);
         if (measured == null) {
             Glass.warn(spec.label() + ":" + source
                     + "到顶复查没实测到列表信号，不能判断是否到顶部，"
@@ -1887,25 +1826,15 @@ public final class UnifiedDock {
     }
 
     /**
-     * 实测列表是否到顶。共用关系：首页和别人主页（Shorts 来源、
-     * 首页来源）共用这一处量测，首页本身只认能不能再往上滚，
-     * 首页判据不变（山口 2026-12-26：首页就是这样的没问题，
-     * 只是返回到顶部慢一拍，时机已在 0.2.168 改）。
-     * 别人主页严格实测——canScrollVertically(-1)=false 不够。
-     * 0.2.169 只量结果列表第一项仍不够：官方包 21.51.370
-     * appbar_layout 里 channel_header 在 MainCollapsingToolbarLayout
-     * 的 collapsing_header_container 里、结果列表外，页头滑离
-     * 初始顶部一点时内层列表第一项仍可能位置 0、贴顶、不能
-     * 上滚，要滑到分类栏贴顶（第一张图）才不识别顶部。
-     * 首页来源别人主页（strictHeader）再加页头初始基准：刚进入
-     * 的初始状态就是顶部（第二张图，横幅/头像/大标题/订阅/
-     * 分类栏都在，顶栏无小频道名），页头顶边/底边/高度离开
-     * 初始值超过 2px、或顶栏小频道名出现，就没到顶；回到
-     * 初始位置才重新算顶部。Shorts 来源别人主页不加这一层，
-     * 展开规则不变。第一项/页头证据量不到记警告并按没到顶。
+     * 实测列表是否到顶。首页本身只认能不能再往上滚，判据不变
+     * （山口 2026-12-26：首页就是这样的没问题，只是返回到顶部
+     * 慢一拍，时机已在 0.2.168 改）。别人主页不分来源同方式：
+     * 首页进别人主页与 Shorts 进别人主页都严格实测结果列表
+     * 第一项位置为 0、顶边贴住列表顶边且不能再往上滚；
+     * 初始位置严格认顶部、页头初始基准和顶栏小频道名那套
+     * 已按山口确认删除。第一项证据量不到记警告并按没到顶。
      */
-    private static String scrollTopMeasured(Holder h, boolean channel,
-            boolean strictHeader) {
+    private static String scrollTopMeasured(Holder h, boolean channel) {
         synchronized (SCROLL_TOP_SIGNALS) {
             View best = null;
             int bestDepth = -1;
@@ -1942,13 +1871,6 @@ public final class UnifiedDock {
                     + " 能上滚=" + canUp
                     + " 能下滚=" + best.canScrollVertically(1);
             if (!channel) return base + " 到顶=" + !canUp;
-            // 首页来源别人主页页头初始基准证据（Shorts 来源不加）。
-            String headerMeasured = "";
-            boolean headerStrict = true;
-            if (strictHeader) {
-                headerMeasured = channelHeaderMeasured(h);
-                headerStrict = headerMeasured.contains("页头到顶=true");
-            }
             // 严格实测第一项：位置、顶边、与列表顶边的差。
             View first = null;
             int firstPos = -1;
@@ -1979,299 +1901,33 @@ public final class UnifiedDock {
                         + "按没到顶处理 " + base
                         + " 第一项位置=" + firstPos
                         + " 第一项顶边=" + (first == null ? "无" : firstTop)
-                        + headerMeasured);
+                       );
                 return base + " 第一项位置=" + firstPos
                         + " 第一项顶边=" + (first == null ? "无" : firstTop)
-                        + headerMeasured
+                       
                         + " 严格证据缺失=true 到顶=false";
             }
             int expectTop = listTop + best.getPaddingTop();
             int topGap = firstTop - expectTop;
             boolean listStrict = !canUp && firstPos == 0
                     && Math.abs(topGap) <= 2;
-            boolean strictTop = listStrict && headerStrict;
+            boolean strictTop = listStrict;
             if (!canUp && !strictTop) {
                 Glass.warn(spec.label() + ":别人主页不能上滚但严格顶部不成立，"
-                        + "按没到顶处理（防离开初始顶部一点误判到顶） " + base
+                        + "按没到顶处理 " + base
                         + " 第一项位置=" + firstPos + " 第一项顶边=" + firstTop
                         + " 期望顶边=" + expectTop + " 顶边差=" + topGap + "px"
-                        + headerMeasured);
+                       );
             }
             return base + " 第一项位置=" + firstPos
                     + " 第一项顶边=" + firstTop
                     + " 期望顶边=" + expectTop
                     + " 顶边差=" + topGap + "px"
-                    + headerMeasured
+                   
                     + " 到顶=" + strictTop;
         }
     }
 
-
-    /** ancestor 里有没有显示中的别人主页订阅信号。 */
-    private static boolean containsShownCollapseSignal(View ancestor) {
-        synchronized (COLLAPSE_SIGNALS) {
-            for (View sig : COLLAPSE_SIGNALS) {
-                if (sig == null || !sig.isAttachedToWindow() || !sig.isShown()
-                        || (sig instanceof ViewGroup
-                                && ((ViewGroup) sig).getChildCount() <= 0)) {
-                    continue;
-                }
-                View cur = sig;
-                for (int i = 0; i < 32 && cur != null; i++) {
-                    if (cur == ancestor) return true;
-                    Object par = cur.getParent();
-                    cur = par instanceof View ? (View) par : null;
-                }
-            }
-        }
-        return false;
-    }
-
-    /**
-     * 首页别人主页有效在场：订阅信号在场，或会话已锁存且页头
-     * 还显示中。页头折叠时订阅信号可能闪断，旧法一闪断就掉回
-     * 首页判据（首页列表在顶部就展开）或普通别人主页下滑直接
-     * 展开，真机看起来还是上一版往下滑一点就识别顶部。
-     */
-    private static boolean effectiveChannel(Holder h) {
-        if (collapseSignalVisible()) return true;
-        return h != null && h.homeChannelSession
-                && bestChannelHeaderView() != null;
-    }
-
-    /**
-     * 当前别人主页页头 View：必须显示中，优先含显示中订阅信号、
-     * 层级最深的已登记页头。旧法不看 isShown，可能量到后台
-     * 保留页的静态页头，基准和当前值永远一样、永远判顶部。
-     */
-    private static View bestChannelHeaderView() {
-        synchronized (SCROLL_TOP_HEADER_SIGNALS) {
-            View best = null;
-            int bestDepth = -1;
-            boolean bestContains = false;
-            for (View v : SCROLL_TOP_HEADER_SIGNALS) {
-                if (v == null || !v.isAttachedToWindow() || !v.isShown()
-                        || v.getHeight() <= 0) {
-                    continue;
-                }
-                boolean contains = containsShownCollapseSignal(v);
-                int depth = 0;
-                Object par = v.getParent();
-                while (par instanceof View && depth < 32) {
-                    depth++;
-                    par = ((View) par).getParent();
-                }
-                if (best == null || (contains && !bestContains)
-                        || (contains == bestContains && depth > bestDepth)) {
-                    best = v;
-                    bestDepth = depth;
-                    bestContains = contains;
-                }
-            }
-            return best;
-        }
-    }
-
-    /**
-     * 记别人主页页头初始基准。刚进入的初始状态就是顶部，只在
-     * 进入后短窗口内、还没滑过方向时记；滑动后或进入太久才
-     * 出现的页头不许补记，免得把已经离开顶部一点的位置当成
-     * 初始顶部（基准缺失就按没到顶并记警告）。force=true 是
-     * 新进一页，先清旧基准；页头还没布局好有界逐帧重试。
-     */
-    private static void captureChannelHeaderBaseline(Holder h, String reason,
-            boolean force) {
-        captureChannelHeaderBaseline(h, reason, force, 0);
-    }
-
-    private static void captureChannelHeaderBaseline(Holder h, String reason,
-            boolean force, int attempt) {
-        if (h == null || !h.live) return;
-        if (force) {
-            h.channelHeaderBaselineGen++;
-            h.channelHeaderBaselineView = null;
-            h.channelHeaderBaselineSet = false;
-            h.channelHeaderBaselineAt = 0L;
-            h.channelHeaderBaselineReason = "";
-        }
-        if (h.channelHeaderBaselineSet) return;
-        long now = SystemClock.uptimeMillis();
-        boolean late = h.homeChannelEnteredAt > 0
-                && now - h.homeChannelEnteredAt > 2000L;
-        if (h.scrollDirectionSeen || late) {
-            Glass.warn(spec.label() + ":首页别人主页页头初始基准没记上，"
-                    + "按没到顶处理 原因=" + reason
-                    + " 已滑方向=" + h.scrollDirectionSeen
-                    + " 进入后毫秒=" + (h.homeChannelEnteredAt > 0
-                            ? now - h.homeChannelEnteredAt : -1)
-                    + " 页头信号=" + (bestChannelHeaderView() != null
-                            ? "显示中" : "没实测到"));
-            return;
-        }
-        View header = bestChannelHeaderView();
-        int[] loc = new int[2];
-        boolean onScreen = false;
-        if (header != null) {
-            header.getLocationOnScreen(loc);
-            int decorBottom = Integer.MAX_VALUE;
-            if (h.decor != null && h.decor.getHeight() > 0) {
-                int[] decorLoc = new int[2];
-                h.decor.getLocationOnScreen(decorLoc);
-                decorBottom = decorLoc[1] + h.decor.getHeight();
-            }
-            onScreen = loc[1] < decorBottom
-                    && loc[1] + header.getHeight() > 0;
-        }
-        if (header == null || !onScreen) {
-            if (attempt < 30 && h.layer != null) {
-                final int gen = h.channelHeaderBaselineGen;
-                h.layer.view().postOnAnimation(() -> {
-                    if (h.live && gen == h.channelHeaderBaselineGen
-                            && h.homeChannelSession) {
-                        captureChannelHeaderBaseline(h, reason, false,
-                                attempt + 1);
-                    }
-                });
-            } else {
-                Glass.warn(spec.label() + ":首页别人主页页头初始基准没记上，"
-                        + "按没到顶处理 原因=" + reason
-                        + " 重试帧=" + attempt
-                        + " 页头信号=" + (header == null
-                                ? "没实测到" : "不在屏幕内"));
-            }
-            return;
-        }
-        h.channelHeaderBaselineView = header;
-        h.channelHeaderInitialTop = loc[1];
-        h.channelHeaderInitialHeight = header.getHeight();
-        h.channelHeaderInitialBottom = loc[1] + header.getHeight();
-        h.channelHeaderBaselineSet = true;
-        h.channelHeaderBaselineAt = now;
-        h.channelHeaderBaselineReason = reason;
-        String sigId = "?";
-        try { sigId = header.getResources().getResourceEntryName(header.getId()); }
-        catch (Throwable ignored) {}
-        Glass.log(spec.label() + ":首页别人主页页头初始基准 原因=" + reason
-                + " 页头id=" + sigId + " 类=" + header.getClass().getName()
-                + " 显示中=true 含显示中订阅信号="
-                + containsShownCollapseSignal(header)
-                + " 进入后毫秒=" + (h.homeChannelEnteredAt > 0
-                        ? now - h.homeChannelEnteredAt : -1)
-                + " 重试帧=" + attempt
-                + " 初始顶边=" + h.channelHeaderInitialTop
-                + " 初始底边=" + h.channelHeaderInitialBottom
-                + " 初始高=" + h.channelHeaderInitialHeight
-                + " 顶栏小频道名=" + channelTopTitleMeasured());
-    }
-
-    /** 顶栏小频道名是否出现：显示中、alpha 实测、文字非空才算。 */
-    private static boolean channelTopTitleShown() {
-        synchronized (SCROLL_TOP_TITLE_SIGNALS) {
-            for (View v : SCROLL_TOP_TITLE_SIGNALS) {
-                if (v == null || !v.isAttachedToWindow() || !v.isShown()
-                        || v.getHeight() <= 0 || v.getAlpha() <= 0.05f) continue;
-                if (v instanceof TextView) {
-                    CharSequence text = ((TextView) v).getText();
-                    if (text == null || text.length() == 0) continue;
-                }
-                return true;
-            }
-            return false;
-        }
-    }
-
-    private static String channelTopTitleMeasured() {
-        synchronized (SCROLL_TOP_TITLE_SIGNALS) {
-            View best = null;
-            for (View v : SCROLL_TOP_TITLE_SIGNALS) {
-                if (v == null || !v.isAttachedToWindow()) continue;
-                if (best == null || (v.isShown() && !best.isShown())) best = v;
-            }
-            if (best == null) return "未实测到";
-            String sigId = "?";
-            try { sigId = best.getResources().getResourceEntryName(best.getId()); }
-            catch (Throwable ignored) {}
-            int textLen = -1;
-            if (best instanceof TextView) {
-                CharSequence text = ((TextView) best).getText();
-                textLen = text == null ? 0 : text.length();
-            }
-            int[] loc = new int[2];
-            best.getLocationOnScreen(loc);
-            return (channelTopTitleShown() ? "出现" : "没出现")
-                    + "(id=" + sigId + " 显示中=" + best.isShown()
-                    + " alpha=" + best.getAlpha() + " 顶边=" + loc[1]
-                    + " 高=" + best.getHeight() + " 文字长=" + textLen + ")";
-        }
-    }
-
-    /**
-     * 首页来源别人主页页头严格顶部证据：页头顶边/底边/高度都
-     * 回到刚进入的初始值（差 2px 内）、页头顶边贴住父层顶部、
-     * 顶栏小频道名没出现，才算页头到顶。下滑一点页头顶边或
-     * 底边离开初始值就没到顶，不等分类栏贴顶。
-     */
-    private static String channelHeaderMeasured(Holder h) {
-        View header = bestChannelHeaderView();
-        String title = channelTopTitleMeasured();
-        boolean titleShown = channelTopTitleShown();
-        if (header == null) {
-            Glass.warn(spec.label() + ":首页别人主页没实测到页头信号，"
-                    + "按没到顶处理 顶栏小频道名=" + title);
-            return " 页头证据缺失=true 顶栏小频道名=" + title
-                    + " 页头到顶=false";
-        }
-        String sigId = "?";
-        try { sigId = header.getResources().getResourceEntryName(header.getId()); }
-        catch (Throwable ignored) {}
-        int[] loc = new int[2];
-        header.getLocationOnScreen(loc);
-        int top = loc[1];
-        int height = header.getHeight();
-        int bottom = top + height;
-        int parentGap = Integer.MIN_VALUE;
-        Object par = header.getParent();
-        if (par instanceof View) {
-            int[] parentLoc = new int[2];
-            ((View) par).getLocationOnScreen(parentLoc);
-            parentGap = top - (parentLoc[1] + ((View) par).getPaddingTop());
-        }
-        if (h == null || !h.channelHeaderBaselineSet
-                || h.channelHeaderBaselineView != header) {
-            Glass.warn(spec.label() + ":首页别人主页页头初始基准缺失，"
-                    + "按没到顶处理 页头id=" + sigId
-                    + " 基准已记=" + (h != null && h.channelHeaderBaselineSet)
-                    + " 基准同一页头=" + (h != null
-                            && h.channelHeaderBaselineView == header)
-                    + " 会话锁存=" + (h != null && h.homeChannelSession)
-                    + " 页头顶边=" + top + " 页头底边=" + bottom
-                    + " 页头高=" + height + " 顶栏小频道名=" + title);
-            return " 页头id=" + sigId + " 页头顶边=" + top
-                    + " 页头底边=" + bottom + " 页头高=" + height
-                    + " 页头父层顶边差=" + parentGap + "px"
-                    + " 页头初始基准缺失=true 顶栏小频道名=" + title
-                    + " 页头到顶=false";
-        }
-        int topGap = top - h.channelHeaderInitialTop;
-        int bottomGap = bottom - h.channelHeaderInitialBottom;
-        int heightGap = height - h.channelHeaderInitialHeight;
-        boolean headerTop = Math.abs(topGap) <= 2 && bottomGap >= -2
-                && heightGap >= -2
-                && (parentGap == Integer.MIN_VALUE || Math.abs(parentGap) <= 2)
-                && !titleShown;
-        return " 页头id=" + sigId
-                + " 基准原因=" + h.channelHeaderBaselineReason
-                + " 会话锁存=" + h.homeChannelSession
-                + " 页头初始顶边=" + h.channelHeaderInitialTop
-                + " 页头顶边=" + top + " 页头顶边差=" + topGap + "px"
-                + " 页头初始底边=" + h.channelHeaderInitialBottom
-                + " 页头底边=" + bottom + " 页头底边差=" + bottomGap + "px"
-                + " 页头初始高=" + h.channelHeaderInitialHeight
-                + " 页头高=" + height + " 页头高差=" + heightGap + "px"
-                + " 页头父层顶边差=" + parentGap + "px"
-                + " 顶栏小频道名=" + title
-                + " 页头到顶=" + headerTop;
-    }
 
     /** 列表子项的 adapter 位置（RecyclerView 反射，量不到返回 -1）。 */
     private static int adapterPosition(View list, View child) {
@@ -2649,7 +2305,7 @@ public final class UnifiedDock {
         h.hostVisible = measuredHostVisible(h.bar);
         boolean scrollHost = spec != null && spec.scrollDirectionCollapse();
         boolean surface = scrollSurfaceSignalVisible();
-        boolean channel = effectiveChannel(h);
+        boolean channel = collapseSignalVisible();
         boolean panelOpen = noCollapseSignalVisible();
         if (scrollHost) {
             // 进/出 Shorts 界面、进/出别人主页都清滑动状态：刚进去
@@ -2667,35 +2323,23 @@ public final class UnifiedDock {
                             && now - h.shortsTouchAt <= 3000L;
                     h.channelFromShorts = surface || h.selected == 1
                             || touchFromShorts;
-                    h.homeChannelSession = !h.channelFromShorts
+                    boolean homeChannel = !h.channelFromShorts
                             && !surface && h.selected == 0;
-                    h.homeChannelEnteredAt = h.homeChannelSession ? now : 0L;
                     Glass.log(spec.label() + ":别人主页进入 来源="
-                            + (h.homeChannelSession ? "首页别人主页"
+                            + (homeChannel ? "首页别人主页"
                                     : h.channelFromShorts ? "Shorts别人主页"
                                     : "非Shorts别人主页")
                             + " 选中格=" + h.selected + " Shorts根层=" + surface
                             + " Shorts触摸落下=" + touchFromShorts
                             + " Dock=刚进入展开"
-                            + (h.channelFromShorts
-                                    ? "，上滑收圆，下滑划到顶部才展开" : ""));
+                            + (homeChannel || h.channelFromShorts
+                                    ? "，上滑收圆，下滑划到列表顶部才展开，"
+                                            + "手动展开后下滑再收" : ""));
                     h.shortsTouchAt = 0L;
                     resetScrollCollapse(h, true);
-                    // 刚进入别人主页的初始状态就是顶部：立刻记页头
-                    // 初始顶边/底边/高度作基准，之后下滑一点离开
-                    // 初始位置就没到顶，不等分类栏贴顶。只给首页
-                    // 来源记，Shorts 来源规则不变。
-                    if (h.homeChannelSession) {
-                        captureChannelHeaderBaseline(h, "刚进入别人主页", true);
-                    }
                 } else {
                     h.channelFromShorts = false;
-                    h.homeChannelSession = false;
-                    h.homeChannelEnteredAt = 0L;
                     h.shortsTouchAt = 0L;
-                    h.channelHeaderBaselineGen++;
-                    h.channelHeaderBaselineView = null;
-                    h.channelHeaderBaselineSet = false;
                     resetScrollCollapse(h, false);
                 }
             }
@@ -2890,6 +2534,13 @@ public final class UnifiedDock {
      */
     private static void refresh(Holder h) {
         if (!h.live || h.layer == null || !(h.bar instanceof ViewGroup)) return;
+        // 拖动中不推格子：setTabs 新图标列表触发重组，宿主刷新频繁
+        // 时手势被打断、高亮不跟手（Muse 不频繁刷新所以能拖）。
+        // 拖动结束由拖动回调补刷一次，选中/角标不丢。
+        if (h.dragging) {
+            h.refreshPending = true;
+            return;
+        }
         try {
             ViewGroup bar = (ViewGroup) h.bar;
             List<View> cells = cellsOf(bar);
@@ -3201,7 +2852,11 @@ public final class UnifiedDock {
                     Math.min(overlayW, edge + available + pad),
                     Math.min(overlayH, top + pill + pad));
             h.tabsRect = new Rect(tabs);
-            h.layer.setGeometry(region, tabs, new Rect());
+            if (!region.equals(h.lastRegion) || !tabs.equals(h.lastTabs)) {
+                h.lastRegion = new Rect(region);
+                h.lastTabs = new Rect(tabs);
+                h.layer.setGeometry(region, tabs, new Rect());
+            }
 
             if (h.shield != null) {
                 FrameLayout.LayoutParams lp =
@@ -3307,6 +2962,7 @@ public final class UnifiedDock {
             if (fail == null) {
                 h.verified = true;
                 Glass.log(spec.label() + ":统一Dock已挂上(验真通过 格子=" + h.cells.size()
+                        + " 渲染器=" + h.layer.getClass().getSimpleName()
                         + ")，只留原生图标，藏原生栏");
                 hideNativeBar(h);
                 // 底色单独实测汇报：等铺底布局落定再量，不跟挂上成功混为一谈。

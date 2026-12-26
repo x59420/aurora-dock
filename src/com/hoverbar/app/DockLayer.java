@@ -4,6 +4,8 @@ import android.graphics.Bitmap;
 import android.graphics.Rect;
 import android.view.View;
 
+import java.util.function.Consumer;
+
 /**
  * Dock 玻璃层的最小接口。
  *
@@ -146,10 +148,9 @@ public interface DockLayer {
     default void setSideRailBackdrop(Bitmap bitmap, Rect rect, boolean videoComposite) {
     }
 
-    /** 只做背景的液态玻璃面板（纯显示）：rect 为覆盖层坐标，radiiPx
-     *  为四角半径 px（左上/右上/右下/左下），rect 为空收起。
-     *  默认不画；只有声明的宿主推非空矩形。兜底渲染器不实现。 */
-    default void setGlassPanel(Rect rect, float[] radiiPx) {
+
+    /** 拖动状态回调：控制器据此在拖动中不刷新格子，避免重组打断手势。 */
+    default void setOnDraggingChanged(Consumer<Boolean> listener) {
     }
 
     boolean isBroken();

@@ -91,8 +91,8 @@ public final class IsoDock implements DockLayer {
     private final Method setFeedCollapsedMethod;
     private final Method setSideRailMethod;
     private final Method setSideRailBackdropMethod;
-    private final Method setGlassPanelMethod;
     private final Method setAppearanceMethod;
+    private final Method setOnDraggingChangedMethod;
     private final Method isBrokenMethod;
     private final Method hasDrawnMethod;
     private final Method disposeMethod;
@@ -223,12 +223,6 @@ public final class IsoDock implements DockLayer {
         } catch (Throwable ignored) {
         }
         this.setSideRailMethod = rail;
-        Method glassPanel = null;
-        try {
-            glassPanel = iso.getMethod("setGlassPanel", Rect.class, float[].class);
-        } catch (Throwable ignored) {
-        }
-        this.setGlassPanelMethod = glassPanel;
         Method railBackdrop = null;
         try {
             railBackdrop = iso.getMethod("setSideRailBackdrop", Bitmap.class, Rect.class, boolean.class);
@@ -236,6 +230,12 @@ public final class IsoDock implements DockLayer {
         }
         this.setSideRailBackdropMethod = railBackdrop;
         this.setAppearanceMethod = iso.getMethod("setAppearance", boolean.class, int.class);
+        Method dragging = null;
+        try {
+            dragging = iso.getMethod("setOnDraggingChanged", Consumer.class);
+        } catch (Throwable ignored) {
+        }
+        this.setOnDraggingChangedMethod = dragging;
         this.isBrokenMethod = iso.getMethod("isBroken");
         this.hasDrawnMethod = iso.getMethod("hasDrawn");
         this.disposeMethod = iso.getMethod("dispose");
@@ -595,9 +595,9 @@ public final class IsoDock implements DockLayer {
     }
 
     @Override
-    public void setGlassPanel(Rect rect, float[] radiiPx) {
-        if (setGlassPanelMethod == null) return;
-        invoke(setGlassPanelMethod, "setGlassPanel", rect, radiiPx);
+    public void setOnDraggingChanged(Consumer<Boolean> listener) {
+        if (setOnDraggingChangedMethod == null) return;
+        invoke(setOnDraggingChangedMethod, "setOnDraggingChanged", listener);
     }
 
     @Override
