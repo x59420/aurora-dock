@@ -200,4 +200,11 @@ public final class TxfBaseColor {
             }
         } catch (Throwable ignored) {}
     }
+
+    private static int drawableColor(View v) {
+        if (v == null) return 0;
+        Drawable d = v.getBackground();
+        if (d instanceof ColorDrawable) return ((ColorDrawable) d).getColor();
+        return d == null ? 0 : 1;
+    }
 }
